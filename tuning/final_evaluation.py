@@ -221,7 +221,11 @@ def parse_arguments():
     parser.add_argument('--seeds', type=int, nargs='+', default=list(FINAL_COMPARISON_SEEDS))
     parser.add_argument('--workers', type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument('--output', type=Path, help='Results JSON path; defaults to a timestamped file')
-    parser.add_argument('--figures', type=Path, default=FIGURE_DIRECTORY)
+    parser.add_argument(
+        '--figures',
+        type=Path,
+        help='Figure output directory; by default figures are written only for the full final seed set',
+    )
     args = parser.parse_args()
     if not args.seeds or len(set(args.seeds)) != len(args.seeds) or min(args.seeds) < 0:
         parser.error('Provide one or more unique non-negative game seeds')
@@ -272,11 +276,16 @@ def main():
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
 
-    from tuning.report_plots import create_final_figures
-
-    create_final_figures(report, args.figures)
     print(f'Results saved: {results_path}')
-    print(f'Report figures saved: {args.figures}')
+    is_full_final_set = set(args.seeds) == set(FINAL_COMPARISON_SEEDS)
+    if is_full_final_set or args.figures is not None:
+        from tuning.report_plots import create_final_figures
+
+        figure_directory = args.figures or FIGURE_DIRECTORY
+        create_final_figures(report, figure_directory)
+        print(f'Report figures saved: {figure_directory}')
+    else:
+        print('Report figures skipped; use all 100 final seeds or pass --figures explicitly.')
 
 
 if __name__ == '__main__':

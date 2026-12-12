@@ -5,11 +5,8 @@ agents and for the assignment submission. Model files in this folder are not
 ignored by Git; commit the models and accompanying settings that the group
 wants to keep.
 
-## Current model
+## Current models
 
-- `ppo.zip`: the earlier generic PPO checkpoint. It remains available for
-  explicit experiments but is no longer the default model.
-- `ppo.json`: the model's training settings, source and SHA-256 checksum.
 - `ppo-standard.zip` and `ppo-hard.zip`: final models created by the all-in-one
   PPO tuning script, with matching JSON settings files. The script retains these
   two models and removes temporary candidate checkpoints when it completes. The

@@ -136,8 +136,8 @@ python -m agents.simple_centroid_agent --uri ws://localhost:8765/ws
 
 The agent follows the unweighted mean horizontal position of active aliens,
 including during dives. When no alien is diving, it shoots whenever shooting is
-legal. During an attack it shoots only when a diver is within the weighted
-selected shooting distance (currently 1.9 cells); otherwise it continues
+legal. During an attack it shoots only when a diver is within its selected
+shooting distance (currently 1.9 cells); otherwise it continues
 to track the centroid. Its selected movement tolerance is currently 0.8 cells
 in both difficulty modes.
 Shooting takes priority over movement because the server accepts one action at a
@@ -196,11 +196,8 @@ PPO learns a policy from game rewards. Install its optional dependencies with
   (use `--difficulty hard` for hard mode). `--model path.zip` overrides it.
 - The custom interface selects `models/ppo-standard.zip` or `models/ppo-hard.zip`
   for its **PPO agent** option, matching the server's difficulty.
-- `models/ppo.zip` remains the earlier generic checkpoint; the tuned models are
-  the standard and hard models used for final evaluation.
 - Trained models and their settings are stored in `models/` and can be committed.
-  The earlier `models/ppo.zip` remains available for explicit experiments;
-  the two difficulty-specific files are the selected models. See [model details](models/README.md).
+  The two difficulty-specific files are the selected models. See [model details](models/README.md).
 - Tune both modes and train their final models in one run:
   `python tuning/ppo_tuning.py` (500,000 PPO decisions per model by default).
   It evaluates checkpoints every 50,000 decisions on development seeds 1030–1034
@@ -374,13 +371,17 @@ comparison for all four agents and both difficulties:
 python tuning/final_evaluation.py
 ```
 
-The completed comparison evaluated seeds 2000–2099 at 30 FPS, from wave 1, with a 200-wave cap
-and a 200,000-tick safety limit. The random agent uses its game seed as its action
+The completed comparison evaluated seeds 2000–2099 at 30 FPS, from wave 1,
+with a 200-wave cap and a 200,000-tick safety limit. The random agent uses its game seed as its action
 seed. One JSON file under `tuning/results/` keeps every game, ending, seed,
 configuration/model hash and summary. The script also writes comparison,
 behaviour, outcome-diagnostic and agent-pipeline SVG figures to `docs/figures/`.
-Use `--seeds 2000 2001` for a short development run; use the full reserved set for
-reported results. The plots show individual games as well as summary spread.
+Use `--seeds 2000 2001` only to check the script's execution on a small sample;
+those are still reserved final-evaluation seeds, not development seeds. A small
+run will not update the report figures unless you also pass an explicit `--figures`
+directory. Use all 100 seeds for report results. Do not change agents after
+inspecting final-seed results; use a fresh final set if changes are needed. The
+plots show individual games as well as summary spread.
 
 PPO tuning writes `docs/figures/ppo-learning-curve.svg`. It plots mean waves
 cleared at deterministic checkpoint evaluations against training decisions;
@@ -394,7 +395,7 @@ supported; captures do not include browser controls or the surrounding page.
 
 ### Final comparison results
 
-The first final comparison ran all four agents on the same 100 reserved seeds
+The final comparison ran all four agents on the same 100 reserved seeds
 (2000–2099), in both modes. Values are mean ± sample standard deviation. Games
 started at wave 1 and stopped on defeat or at the 200-wave cap; none hit the
 200,000-tick limit.
@@ -416,7 +417,7 @@ lives before the cap. This direct-logic comparison is reproducible from the
 saved per-game records.
 
 The final records are in the Git-ignored file
-`tuning/results/final-comparison-20261212-141502.json`. Rerunning the script
+`tuning/results/final-comparison-20261212-151203.json`. Rerunning the script
 creates a new timestamped result file.
 
 A selected real-time check also ran the PPO agent with seed 2069 on the
@@ -500,9 +501,9 @@ python -m unittest discover -s tests -v
 
 | Student number | Name | E-mail |
 |---|---|---|
-| 137083 | Marco Pais | To fill in |
-| To fill in | To fill in | To fill in |
-| To fill in | To fill in | To fill in |
+| 137083 | Marco Pais | marco.cruz.pais@ua.pt |
+| 119873 | Carlos Ramos | carlosarmando@ua.pt |
+| 137105 | Diogo Joaquim | diogo.joaquim@ua.pt |
 
 - Group number: to fill in.
 - Topic: Space Invaders agent.

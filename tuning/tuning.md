@@ -90,8 +90,8 @@ uses randomness, record its seed too.
 
 The centroid scripts use 1000–1029 for the initial search and 1100–1129 for
 refinement. PPO uses 1000–1029 to compare candidates. These are development
-seeds; the tuning scripts select a winner directly from those runs. We plan to
-compare the fixed agents on final seeds 2000–2099 for the report. There is no
+seeds; the tuning scripts select a winner directly from those runs. The fixed
+agents were compared on final seeds 2000–2099 for the report. There is no
 additional automatic development evaluation after selection.
 
 PPO learning curves use development seeds 1030–1034; these checkpoints are for

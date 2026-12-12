@@ -12,7 +12,6 @@ from stable_baselines3.common.callbacks import BaseCallback
 from ppo.environment import InvadersEnv
 from ppo.observation import DECISION_INTERVAL
 
-DEFAULT_MODEL = Path('models/ppo.zip')
 DEFAULT_STEPS = 500_000
 DEFAULT_SEED = 11
 DEFAULT_LEARNING_RATE = 0.0003
@@ -225,7 +224,7 @@ def save_metadata(model_path, config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=DEFAULT_MODEL)
+    parser.add_argument('--output', type=Path, required=True)
     parser.add_argument(
         '--steps',
         type=int,

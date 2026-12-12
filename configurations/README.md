@@ -1,9 +1,10 @@
 # Selected scripted-agent configurations
 
 This folder stores one selected configuration for each centroid agent and game
-difficulty. These are selected using development seeds; the final-report seeds
-remain reserved. Each JSON file records the agent, difficulty and selected
-parameters.
+difficulty. These were selected using development seeds. The current final
+comparison used seeds 2000–2099; if an agent changes after seeing those results,
+reserve a fresh final set. Each JSON file records the agent, difficulty and
+selected parameters.
 
 Each tuning script writes its selected configuration here after a full run. Smoke
 runs never create a selected configuration. The scripts do not overwrite existing
