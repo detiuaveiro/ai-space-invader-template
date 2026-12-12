@@ -115,7 +115,7 @@ Fonts are served locally; their licence is in `custom_interface/viewer/source-sa
 Register new automatic choices in `AUTOMATIC_AGENTS` in `custom_interface/server.py`.
 Every agent implementation belongs in the shared `agents/` folder.
 
-### Professor version
+### Professor's version
 
 ```bash
 python -m professor_interface.server.server --host 127.0.0.1 --seed 42
@@ -324,7 +324,7 @@ an alien changes the score, this retroactively changes the formation phase and
 can move the formation by a small amount in one tick. This is a position
 discontinuity, not a slow frame or a change to the round's discrete difficulty.
 
-To reproduce it, is necessary start the professor's standard game with a fixed seed, allow
+To reproduce it, start the professor's standard game with a fixed seed, allow
 the formation to move, and hit an alien. Compare formation positions just before
 and after the score increase; the movement step can include a small extra jump.
 The original professor code is unchanged in this repository. Hard mode removes
@@ -347,7 +347,7 @@ It does not speed up the game: both live servers normally advance in real time a
 fast as the computer allows, using whichever difficulty was selected.
 
 The differences between the live versions are the controls around the game. The
-professor version expects separate Python agents and uses its original connection/reset/game-over behaviour.
+professor's version expects separate Python agents and uses its original connection/reset/game-over behaviour.
 The custom version additionally launches agents, accepts browser keyboard input,
 keeps finished scores visible, releases completed player connections, manages
 pause/resume and keeps page-session history. These convenience lifecycle changes
@@ -373,8 +373,8 @@ servers: network scheduling can change outcomes even with the same seed.
 
 ### Final comparison and report figures
 
-After fixing the agent choices and evaluation protocol, run the reserved 100-seed
-comparison for all four agents and both difficulties:
+After fixing the agent choices and evaluation protocol, the reserved 100-seed
+comparison was ran for all four agents in both difficulties:
 
 ```bash
 python tuning_evaluation/final_evaluation.py
@@ -531,17 +531,3 @@ place. Remaining work:
 For report figures, use Source Sans 3 and the group's agreed colour palette.
 Check `Assignment Brief.pdf` before submission; these items do not by themselves
 establish that every deliverable is complete.
-
-## Viewer typography
-
-The viewer defines five shared font-size tokens in `styles.css`:
-
-| Token | Size |
-|---|---|
-| XS | 12 px / 0.75rem |
-| SM | 14 px / 0.875rem |
-| MD | 16 px / 1rem |
-| LG | 18 px / 1.125rem |
-| XL | 22 px / 1.375rem |
-
-Metric values use LG; button labels and metric titles use XS.
