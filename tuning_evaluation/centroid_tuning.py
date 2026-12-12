@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import itertools
-import json
 import math
 import os
 import platform
@@ -162,23 +161,15 @@ def evaluate_stage(pool, name, configs, seeds, wave_cap, max_steps, difficulty='
 def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, default=max(1, min(4, os.cpu_count() or 1)))
-    parser.add_argument('--output', type=Path, help='New results JSON file')
     parser.add_argument('--configuration-output', type=Path, help='New selected-configuration JSON file')
     parser.add_argument('--smoke', action='store_true', help='Run a tiny workflow check, not an evaluation')
     parser.add_argument('--difficulty', choices=('standard', 'hard'), default='standard')
     args = parser.parse_args()
     if args.workers < 1:
         parser.error('--workers must be positive')
-    args.output = (
-        args.output
-        or ROOT
-        / 'tuning'
-        / 'results'
-        / f'centroid-{args.difficulty}-{datetime.now().strftime("%Y%m%d-%H%M%S-%f")}.json'
-    )
     args.configuration_output = args.configuration_output or selected_configuration_path('centroid', args.difficulty)
-    if args.output.exists() or (not args.smoke and args.configuration_output.exists()):
-        parser.error('Results or selected-configuration file already exists; choose new output paths')
+    if not args.smoke and args.configuration_output.exists():
+        parser.error('Selected-configuration file already exists; choose a new configuration path')
     return args
 
 
@@ -223,7 +214,7 @@ def run_refinement(pool, plan, difficulty, initial):
     return top, refined
 
 
-def build_results(args, plan, started, initial, top, refined):
+def build_tuning_summary(args, plan, started, initial, top, refined):
     files = (
         'tuning_evaluation/centroid_tuning.py',
         'tuning_evaluation/common.py',
@@ -260,12 +251,8 @@ def build_results(args, plan, started, initial, top, refined):
     }
 
 
-def save_results(args, data):
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open('x') as stream:
-        json.dump(data, stream, indent=2, allow_nan=False)
-        stream.write('\n')
-    print(f'Best: {data["best_configuration"]}\nResults saved to {args.output}', flush=True)
+def save_selected_configuration_result(args, data):
+    print(f'Best: {data["best_configuration"]}', flush=True)
     if not args.smoke:
         save_selected_configuration(
             args.configuration_output,
@@ -279,12 +266,11 @@ def main():
     args = parse_arguments()
     plan = prepare_search(args)
     started = time.monotonic()
-    print(f'Output after all stages: {args.output}', flush=True)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         initial = run_initial_search(pool, plan, args.difficulty)
         top, refined = run_refinement(pool, plan, args.difficulty, initial)
-    data = build_results(args, plan, started, initial, top, refined)
-    save_results(args, data)
+    data = build_tuning_summary(args, plan, started, initial, top, refined)
+    save_selected_configuration_result(args, data)
 
 
 if __name__ == '__main__':

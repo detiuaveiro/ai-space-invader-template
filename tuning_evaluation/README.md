@@ -49,10 +49,9 @@ caffeinate -i python tuning_evaluation/ppo_tuning.py
 on other systems. The two centroid scripts run several games at once using worker
 processes and show progress. PPO runs candidates and their tuning games sequentially.
 
-All three tuning scripts write a new JSON file in
-`tuning_evaluation/results/` **after completion** and accept `--output path.json`
-and `--smoke`. They do not overwrite existing results; smoke checks are not
-evaluations. Interrupted runs do not automatically resume. Git ignores tuning results, while
+Tuning summaries are printed to the console; only selected configurations and
+trained models are saved. The scripts accept `--smoke`, which runs a check rather
+than an evaluation. Interrupted runs do not automatically resume. Git ignores local run outputs, while
 trained models in `tuning_evaluation/saved/models/` can be committed for the report and submission.
 Scripted results record source hashes; PPO results record model hashes, settings when
 available and library versions. Record the code revision for every experiment.
@@ -163,11 +162,11 @@ agents or protocol; if they are, reserve a fresh final set for the changed work.
 After a complete centroid tuning run, the selected settings are written to `tuning_evaluation/saved/configurations/centroid_standard.json`,
 `tuning_evaluation/saved/configurations/centroid_hard.json`, `tuning_evaluation/saved/configurations/simple_centroid_standard.json`
 or `tuning_evaluation/saved/configurations/simple_centroid_hard.json`, depending on the agent and mode.
-The full run remains in `tuning_evaluation/results/`. Selected configuration files
-can be committed; the detailed results are Git-ignored.
+The selected configuration files can be committed. Per-game tuning records are
+not saved.
 
-Smoke runs never save selected configurations. Files are not overwritten on a
-repeat run: provide both `--output` and `--configuration-output` paths as needed.
+Smoke runs never save selected configurations. Existing configuration files are
+not overwritten; provide `--configuration-output` to choose another path.
 The custom interface automatically loads the selected settings matching its
 difficulty. A separately launched agent loads standard settings by default; pass
 `--difficulty hard` for the hard-mode server. CLI parameter options can override
@@ -267,9 +266,8 @@ Install the optional dependency with `python -m pip install -e '.[ppo]'`.
   best of its three evaluated training-seed checkpoints for that configuration.
   It writes `tuning_evaluation/saved/models/ppo-standard.zip` and `tuning_evaluation/saved/models/ppo-hard.zip`, plus one JSON
   settings file beside each model.
-- `--smoke` runs a tiny workflow check, not an evaluation. Results are saved as
-  JSON under `tuning_evaluation/results/` by default, including each game and its
-  ending. Tuning games use the standard 200-wave and 200,000-tick limits.
+- `--smoke` runs a tiny workflow check, not an evaluation. Per-game results are
+  kept in memory only. Tuning games use the standard 200-wave and 200,000-tick limits.
 
 ### Settings and tuning scope
 
@@ -328,8 +326,8 @@ Run on 12 December 2026 with training seeds 11, 12 and 13, 500,000 requested
 PPO decisions per model (500,736 actual after completing full rollouts), and
 candidate-evaluation game seeds 1000–1029. Each candidate's metrics below pool
 its 90 games. The same run evaluated checkpoints every 50,000 decisions on
-seeds 1030–1034. Per-game evaluation and learning-curve records are in the
-combined JSON under `tuning_evaluation/results/`.
+seeds 1030–1034. Per-game evaluation records are not retained; the learning curve
+is saved under `docs/figures/`.
 
 | Difficulty | Gamma | Learning rate | Mean waves ± SD | Cap reached |
 |---|---:|---:|---:|---:|

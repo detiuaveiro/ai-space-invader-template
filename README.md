@@ -19,7 +19,6 @@ The scripted and PPO agents have been evaluated on the reserved final seed set.
 ├── docs/                 # Agent design and decisions
 ├── tuning_evaluation/     # Tuning, final evaluation and saved outputs
 │   ├── ppo_helpers/       # Shared PPO observation and training support
-│   ├── results/           # Local run records (Git-ignored)
 │   └── saved/
 │       ├── configurations/ # Selected scripted-agent settings
 │       └── models/         # Trained PPO models and settings
@@ -376,8 +375,7 @@ python tuning_evaluation/final_evaluation.py
 
 The completed comparison evaluated seeds 2000–2099 at 30 FPS, from wave 1,
 with a 200-wave cap and a 200,000-tick safety limit. The random agent uses its game seed as its action
-seed. One JSON file under `tuning_evaluation/results/` keeps every game, ending, seed,
-configuration/model hash and summary. The script also writes comparison,
+seed. The script keeps per-game results in memory and writes comparison,
 behaviour, outcome-diagnostic and agent-pipeline SVG figures to `docs/figures/`.
 Use `--seeds 2000 2001` only to check the script's execution on a small sample;
 those are still reserved final-evaluation seeds, not development seeds. A small
@@ -419,9 +417,8 @@ rules, PPO cleared the most waves on average, though every agent lost all three
 lives before the cap. This direct-logic comparison is reproducible from the
 saved per-game records.
 
-The final records are in the Git-ignored file
-`tuning_evaluation/results/final-comparison-20261212-153259.json`. Rerunning the script
-creates a new timestamped result file.
+The comparison summaries and report figures are generated in memory and printed
+to the console. The script does not retain per-game result records.
 
 A selected real-time check also ran the PPO agent with seed 2069 on the
 professor and custom standard servers. Both ended at 10 waves, score 2,100,
@@ -484,7 +481,7 @@ control the timing, so they do not prove that independent real-time runs match.
 For each seed, it compares score, waves cleared, lives lost and ending after the
 specified number of waves or game over. It reports differences and exits with
 code 1 if results differ. Use `--agent random`, `--agent simple_centroid` or `--agent ppo` for
-other agents, and `--output path.json` to save a new result file. The centroid
+other agents. The centroid
 parameters can be set with `--shoot-distance`, `--centroid-tolerance` and, for
 the weighted agent, `--weight-offset` or `--equal-weight`.
 

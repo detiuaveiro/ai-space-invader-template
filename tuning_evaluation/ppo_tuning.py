@@ -2,7 +2,6 @@
 
 import argparse
 import hashlib
-import json
 import os
 import platform
 import shutil
@@ -37,7 +36,6 @@ DIFFICULTIES = ('standard', 'hard')
 TRAINING_SEEDS = (11, 12, 13)
 LEARNING_CURVE_SEEDS = tuple(range(1030, 1035))
 LEARNING_CURVE_INTERVAL = 50_000
-RESULTS_DIRECTORY = ROOT / 'tuning_evaluation' / 'results'
 MODEL_DIRECTORY = ROOT / 'tuning_evaluation' / 'saved' / 'models'
 
 
@@ -50,7 +48,6 @@ def parse_arguments():
         default=DEFAULT_STEPS,
         help='PPO decisions per trained model (each decision advances up to three game ticks)',
     )
-    parser.add_argument('--output', type=Path, help='Combined results JSON path')
     parser.add_argument('--smoke', action='store_true', help='Run a tiny workflow check, not an evaluation')
     args = parser.parse_args()
 
@@ -60,14 +57,9 @@ def parse_arguments():
 
 
 def prepare_run(args):
-    """Create the result path and shared metadata before any models are trained."""
-    timestamp = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    results_path = args.output or RESULTS_DIRECTORY / f'ppo-{timestamp}.json'
-    if results_path.exists():
-        raise FileExistsError(f'Results file already exists: {results_path}')
-
+    """Create shared run metadata before any models are trained."""
     torch.set_num_threads(1)
-    return results_path, {
+    return {
         'created_at': datetime.now().astimezone().isoformat(),
         'agent': 'ppo',
         'difficulties': list(DIFFICULTIES),
@@ -207,8 +199,8 @@ def retain_best_checkpoint(difficulty, selected_candidate, smoke):
     }
 
 
-def run_pipeline(args, results_path, metadata, started_at):
-    """Tune both modes, train their final models and save one combined report."""
+def run_pipeline(args, metadata, started_at):
+    """Tune both modes, train their final models and generate the learning curve."""
     seeds = INITIAL_SEEDS[:2] if args.smoke else INITIAL_SEEDS
     limits = (1, 5_000) if args.smoke else (WAVE_CAP, MAX_STEPS)
     steps = 1_024 if args.smoke else args.training_decisions
@@ -246,25 +238,22 @@ def run_pipeline(args, results_path, metadata, started_at):
         },
         'modes': results,
     }
-    results_path.parent.mkdir(parents=True, exist_ok=True)
-    with results_path.open('x') as stream:
-        json.dump(report, stream, indent=2, allow_nan=False)
-        stream.write('\n')
     if not args.smoke:
         from tuning_evaluation.report_plots import create_ppo_learning_curve
 
         curve_path = ROOT / 'docs' / 'figures' / 'ppo-learning-curve.svg'
         create_ppo_learning_curve(report, curve_path)
         print(f'PPO learning curve saved: {curve_path}', flush=True)
-    print(f'Combined tuning results saved: {results_path}', flush=True)
+    for difficulty, result in results.items():
+        print(f'{difficulty} selected settings: {result["selected_configuration"]}', flush=True)
 
 
 def main():
     """Run the complete two-mode tuning and final-model workflow."""
     args = parse_arguments()
-    results_path, metadata = prepare_run(args)
+    metadata = prepare_run(args)
     started_at = time.monotonic()
-    run_pipeline(args, results_path, metadata, started_at)
+    run_pipeline(args, metadata, started_at)
 
 
 if __name__ == '__main__':

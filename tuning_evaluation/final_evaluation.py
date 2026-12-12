@@ -26,7 +26,6 @@ from tuning_evaluation.common import FINAL_COMPARISON_SEEDS, FINAL_SEEDS, FPS, M
 
 AGENTS = ('random', 'simple_centroid', 'centroid', 'ppo')
 DIFFICULTIES = ('standard', 'hard')
-RESULTS_DIRECTORY = ROOT / 'tuning_evaluation' / 'results'
 FIGURE_DIRECTORY = ROOT / 'docs' / 'figures'
 SAVED_DIRECTORY = ROOT / 'tuning_evaluation' / 'saved'
 MODEL_PATHS = {
@@ -224,7 +223,6 @@ def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seeds', type=int, nargs='+', default=list(FINAL_COMPARISON_SEEDS))
     parser.add_argument('--workers', type=int, default=min(4, os.cpu_count() or 1))
-    parser.add_argument('--output', type=Path, help='Results JSON path; defaults to a timestamped file')
     parser.add_argument(
         '--figures',
         type=Path,
@@ -246,9 +244,6 @@ def parse_arguments():
 def main():
     args = parse_arguments()
     timestamp = datetime.now().astimezone().isoformat()
-    results_path = args.output or RESULTS_DIRECTORY / f'final-comparison-{datetime.now():%Y%m%d-%H%M%S}.json'
-    if results_path.exists():
-        raise FileExistsError(f'Results file already exists: {results_path}')
     started = time.monotonic()
     games, summaries, traces = evaluate_all(args.seeds, args.workers)
     import stable_baselines3
@@ -277,10 +272,10 @@ def main():
         'summaries': summaries,
         'behavior_trace': traces,
     }
-    results_path.parent.mkdir(parents=True, exist_ok=True)
-    results_path.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
-
-    print(f'Results saved: {results_path}')
+    for difficulty, agents in summaries.items():
+        print(f'\n{difficulty.title()} mode')
+        for agent, summary in agents.items():
+            print(f'{agent}: {summary}')
     is_full_final_set = set(args.seeds) == set(FINAL_COMPARISON_SEEDS)
     if is_full_final_set or args.figures is not None:
         from tuning_evaluation.report_plots import create_final_figures

@@ -3,7 +3,7 @@
 import hashlib
 import platform
 import statistics
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from datetime import datetime
 from pathlib import Path
 
@@ -14,7 +14,6 @@ from hard_game import game_class
 ROOT = Path(__file__).resolve().parents[1]
 # Three non-overlapping groups; the final comparison uses the first 100 final seeds.
 TRAINING_SEEDS = tuple(range(0, 1000))
-DEVELOPMENT_SEEDS = tuple(range(1000, 2000))
 FINAL_SEEDS = tuple(range(2000, 3000))
 FINAL_COMPARISON_SEEDS = FINAL_SEEDS[:100]
 INITIAL_SEEDS = tuple(range(1000, 1030))
