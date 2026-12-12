@@ -8,9 +8,9 @@ import torch
 from stable_baselines3 import PPO
 
 from agents.base_agent import BaseAgent
-from ppo.observation import ACTIONS, DECISION_INTERVAL, encode
+from tuning_evaluation.ppo_helpers.observation import ACTIONS, DECISION_INTERVAL, encode
 
-MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / 'models'
+MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / 'tuning_evaluation' / 'saved' / 'models'
 
 
 def default_model_for_difficulty(difficulty):
@@ -55,7 +55,7 @@ def main():
     args = parser.parse_args()
     model_path = args.model or default_model_for_difficulty(args.difficulty)
     if not model_path.is_file():
-        parser.error(f'Model not found: {model_path}. Run python tuning/ppo_tuning.py first.')
+        parser.error(f'Model not found: {model_path}. Run python tuning_evaluation/ppo_tuning.py first.')
     asyncio.run(PPOAgent(args.uri, model_path, args.difficulty).run())
 
 

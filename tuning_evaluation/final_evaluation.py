@@ -21,14 +21,18 @@ import numpy as np
 from agents.centroid_agent import choose_action as choose_centroid_action, weighted_centroid
 from agents.simple_centroid_agent import choose_action as choose_simple_action
 from hard_game import game_class
-from ppo.observation import ACTIONS, DECISION_INTERVAL, encode
-from tuning.common import FINAL_COMPARISON_SEEDS, FINAL_SEEDS, FPS, MAX_STEPS, WAVE_CAP, summarise
+from tuning_evaluation.ppo_helpers.observation import ACTIONS, DECISION_INTERVAL, encode
+from tuning_evaluation.common import FINAL_COMPARISON_SEEDS, FINAL_SEEDS, FPS, MAX_STEPS, WAVE_CAP, summarise
 
 AGENTS = ('random', 'simple_centroid', 'centroid', 'ppo')
 DIFFICULTIES = ('standard', 'hard')
-RESULTS_DIRECTORY = ROOT / 'tuning' / 'results'
+RESULTS_DIRECTORY = ROOT / 'tuning_evaluation' / 'results'
 FIGURE_DIRECTORY = ROOT / 'docs' / 'figures'
-MODEL_PATHS = {difficulty: ROOT / 'models' / f'ppo-{difficulty}.zip' for difficulty in DIFFICULTIES}
+SAVED_DIRECTORY = ROOT / 'tuning_evaluation' / 'saved'
+MODEL_PATHS = {
+    difficulty: SAVED_DIRECTORY / 'models' / f'ppo-{difficulty}.zip'
+    for difficulty in DIFFICULTIES
+}
 
 
 def load_configurations():
@@ -37,7 +41,7 @@ def load_configurations():
     for agent in ('centroid', 'simple_centroid'):
         configurations[agent] = {}
         for difficulty in DIFFICULTIES:
-            path = ROOT / 'configurations' / f'{agent}_{difficulty}.json'
+            path = SAVED_DIRECTORY / 'configurations' / f'{agent}_{difficulty}.json'
             configurations[agent][difficulty] = json.loads(path.read_text())['parameters']
     return configurations
 
@@ -148,8 +152,8 @@ def run_game(agent, difficulty, seed, agent_seed, configuration, model_path, tra
 def source_hashes():
     """Record the code and checkpoint versions used for the final results."""
     names = [
-        'tuning/final_evaluation.py',
-        'tuning/common.py',
+        'tuning_evaluation/final_evaluation.py',
+        'tuning_evaluation/common.py',
         'professor_interface/server/logic.py',
         'hard_game/logic.py',
         'hard_game/__init__.py',
@@ -158,18 +162,18 @@ def source_hashes():
         'agents/centroid_agent.py',
         'agents/ppo_agent.py',
         'agents/selected_config.py',
-        'ppo/observation.py',
-        'tuning/report_plots.py',
+        'tuning_evaluation/ppo_helpers/observation.py',
+        'tuning_evaluation/report_plots.py',
         'custom_interface/server.py',
-        'configurations/centroid_standard.json',
-        'configurations/centroid_hard.json',
-        'configurations/simple_centroid_standard.json',
-        'configurations/simple_centroid_hard.json',
-        'models/ppo-standard.json',
-        'models/ppo-hard.json',
+        'tuning_evaluation/saved/configurations/centroid_standard.json',
+        'tuning_evaluation/saved/configurations/centroid_hard.json',
+        'tuning_evaluation/saved/configurations/simple_centroid_standard.json',
+        'tuning_evaluation/saved/configurations/simple_centroid_hard.json',
+        'tuning_evaluation/saved/models/ppo-standard.json',
+        'tuning_evaluation/saved/models/ppo-hard.json',
     ]
     hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
-    hashes.update({f'models/{path.name}': hashlib.sha256(path.read_bytes()).hexdigest() for path in MODEL_PATHS.values()})
+    hashes.update({f'tuning_evaluation/saved/models/{path.name}': hashlib.sha256(path.read_bytes()).hexdigest() for path in MODEL_PATHS.values()})
     return hashes
 
 
@@ -279,7 +283,7 @@ def main():
     print(f'Results saved: {results_path}')
     is_full_final_set = set(args.seeds) == set(FINAL_COMPARISON_SEEDS)
     if is_full_final_set or args.figures is not None:
-        from tuning.report_plots import create_final_figures
+        from tuning_evaluation.report_plots import create_final_figures
 
         figure_directory = args.figures or FIGURE_DIRECTORY
         create_final_figures(report, figure_directory)

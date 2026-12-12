@@ -44,7 +44,8 @@ coverage.xml
 
 # Local experiment outputs
 /runs/
-/tuning/results/
+/tuning_evaluation/results/
+/tuning_evaluation/saved/models/.ppo-final-*/
 /custom_interface/checkpoints/
 /custom_interface/runs/
 /professor_interface/checkpoints/

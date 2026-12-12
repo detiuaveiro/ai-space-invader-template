@@ -17,8 +17,8 @@ except ImportError:
 @unittest.skipUnless(HAS_PPO, 'Install the optional PPO dependencies')
 class PPOTests(unittest.TestCase):
     def test_observation_uses_public_game_state_and_expected_shape(self):
-        from ppo.environment import InvadersEnv
-        from ppo.observation import encode
+        from tuning_evaluation.ppo_helpers.environment import InvadersEnv
+        from tuning_evaluation.ppo_helpers.observation import encode
 
         env = InvadersEnv(seed_value=1000)
         state, _ = env.reset()
@@ -29,7 +29,7 @@ class PPOTests(unittest.TestCase):
         self.assertEqual(state[2], 1)
 
     def test_same_seed_and_actions_produce_same_game(self):
-        from ppo.environment import InvadersEnv
+        from tuning_evaluation.ppo_helpers.environment import InvadersEnv
 
         first, second = InvadersEnv(seed_value=1000), InvadersEnv(seed_value=1000)
         first.reset()
@@ -43,7 +43,7 @@ class PPOTests(unittest.TestCase):
                 break
 
     def test_interval_tick_limit_and_reward(self):
-        from ppo.environment import InvadersEnv
+        from tuning_evaluation.ppo_helpers.environment import InvadersEnv
 
         env = InvadersEnv(seed_value=1000, max_ticks=2)
         env.reset()
@@ -56,7 +56,7 @@ class PPOTests(unittest.TestCase):
 
     def test_agent_decides_every_three_messages_and_filters_illegal_actions(self):
         from agents.ppo_agent import PPOAgent
-        from ppo.environment import InvadersEnv
+        from tuning_evaluation.ppo_helpers.environment import InvadersEnv
 
         env = InvadersEnv(seed_value=1000)
         env.reset()

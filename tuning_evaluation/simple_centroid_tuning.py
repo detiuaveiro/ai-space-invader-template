@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from tuning.common import (
+from tuning_evaluation.common import (
     INITIAL_SEEDS,
     REFINEMENT_SEEDS,
     WAVE_CAP,
@@ -135,7 +135,7 @@ def build_results(args, plan, started, initial, top, refined):
             args.workers,
             time.monotonic() - started,
             args.smoke,
-            'tuning/simple_centroid_tuning.py',
+            'tuning_evaluation/simple_centroid_tuning.py',
             args.difficulty,
         ),
         'ranking': 'highest cap rate; highest mean waves cleared; lowest mean lives lost; highest mean score; lowest mean ticks among capped games; ascending parameter values break exact ties',

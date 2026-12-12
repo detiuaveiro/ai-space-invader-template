@@ -28,7 +28,15 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["hard_game", "ppo", "agents", "professor_interface", "professor_interface.server", "custom_interface"]
+packages = [
+    "hard_game",
+    "agents",
+    "professor_interface",
+    "professor_interface.server",
+    "custom_interface",
+    "tuning_evaluation",
+    "tuning_evaluation.ppo_helpers",
+]
 
 [tool.setuptools.package-data]
 "professor_interface.server" = ["viewer/*"]

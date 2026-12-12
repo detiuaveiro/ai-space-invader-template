@@ -12,15 +12,17 @@ The scripted and PPO agents have been evaluated on the reserved final seed set.
 .
 ├── Assignment Brief.pdf
 ├── agents/               # One shared copy of all agent code
-├── configurations/       # Selected scripted-agent settings per difficulty
-├── ppo/                  # PPO inputs, training environment and script
-├── models/               # Trained models and their settings
 ├── hard_game/            # Optional harder progression and smooth formation motion
 ├── tests/                # Project and server compatibility tests
 ├── professor_interface/  # Reference server, original viewer and tests
 ├── custom_interface/     # Custom server and browser UI
 ├── docs/                 # Agent design and decisions
-├── tuning/               # Tuning scripts, guide and results
+├── tuning_evaluation/     # Tuning, final evaluation and saved outputs
+│   ├── ppo_helpers/       # Shared PPO observation and training support
+│   ├── results/           # Local run records (Git-ignored)
+│   └── saved/
+│       ├── configurations/ # Selected scripted-agent settings
+│       └── models/         # Trained PPO models and settings
 ├── pyproject.toml        # Shared project installation
 ├── .gitignore
 └── .editorconfig
@@ -144,7 +146,7 @@ Shooting takes priority over movement because the server accepts one action at a
 time. The deterministic policy accepts `--seed` for launcher compatibility. Its
 final results are included in [the comparison below](#final-comparison-results).
 
-The [tuning guide](tuning/tuning.md) covers tuning this agent. The random baseline
+The [tuning guide](tuning_evaluation/README.md) covers tuning this agent. The random baseline
 is included in the final comparison below.
 
 ## Centroid and proximity agent
@@ -171,7 +173,7 @@ The action priorities are:
    that centroid, or if movement is unavailable. The agent does not shoot freely.
 
 The policy has no dodging, prediction or random action selection. The selected
-settings are loaded from `configurations/` automatically. They can be overridden:
+settings are loaded from `tuning_evaluation/saved/configurations/` automatically. They can be overridden:
 
 ```bash
 python -m agents.centroid_agent --shoot-distance 2 --centroid-tolerance 0.5
@@ -183,7 +185,7 @@ matching its server difficulty. A separately launched agent defaults to standard
 pass `--difficulty hard` when connecting to the hard-mode custom server. Missing
 or invalid selected configurations are reported rather than silently ignored.
 
-The [tuning guide](tuning/tuning.md) defines
+The [tuning guide](tuning_evaluation/README.md) defines
 shared training, development and final seed ranges and explains each search.
 
 ## PPO agent
@@ -191,19 +193,20 @@ shared training, development and final seed ranges and explains each search.
 PPO learns a policy from game rewards. Install its optional dependencies with
 `python -m pip install -e '.[ppo]'`. They are not required for the scripted agents.
 
-- Train a new model: `python -m ppo.train --output models/my-ppo.zip`
+- Train a new model: `python -m tuning_evaluation.ppo_helpers.train --output tuning_evaluation/saved/models/my-ppo.zip`
 - Run the tuned PPO model against either server: `python -m agents.ppo_agent`
   (use `--difficulty hard` for hard mode). `--model path.zip` overrides it.
-- The custom interface selects `models/ppo-standard.zip` or `models/ppo-hard.zip`
-  for its **PPO agent** option, matching the server's difficulty.
-- Trained models and their settings are stored in `models/` and can be committed.
-  The two difficulty-specific files are the selected models. See [model details](models/README.md).
+- The custom interface selects the matching model from
+  `tuning_evaluation/saved/models/` for its **PPO agent** option.
+- Trained models and their settings are stored in `tuning_evaluation/saved/models/`
+  and can be committed. The two difficulty-specific files are the selected models.
+  See the [PPO tuning guide](tuning_evaluation/README.md#ppo).
 - Tune both modes and train their final models in one run:
-  `python tuning/ppo_tuning.py` (500,000 PPO decisions per model by default).
+  `python tuning_evaluation/ppo_tuning.py` (500,000 PPO decisions per model by default).
   It evaluates checkpoints every 50,000 decisions on development seeds 1030–1034
   and saves a PPO learning-curve figure. Checkpoint results do not select models.
 
-See the [tuning guide](tuning/tuning.md) for seed
+See the [tuning guide](tuning_evaluation/README.md) for seed
 ranges, rewards, options and interpretation. The live agent acts once per three
 received state messages; real-time network scheduling can differ from the fast runner.
 
@@ -368,12 +371,12 @@ After fixing the agent choices and evaluation protocol, run the reserved 100-see
 comparison for all four agents and both difficulties:
 
 ```bash
-python tuning/final_evaluation.py
+python tuning_evaluation/final_evaluation.py
 ```
 
 The completed comparison evaluated seeds 2000–2099 at 30 FPS, from wave 1,
 with a 200-wave cap and a 200,000-tick safety limit. The random agent uses its game seed as its action
-seed. One JSON file under `tuning/results/` keeps every game, ending, seed,
+seed. One JSON file under `tuning_evaluation/results/` keeps every game, ending, seed,
 configuration/model hash and summary. The script also writes comparison,
 behaviour, outcome-diagnostic and agent-pipeline SVG figures to `docs/figures/`.
 Use `--seeds 2000 2001` only to check the script's execution on a small sample;
@@ -417,7 +420,7 @@ lives before the cap. This direct-logic comparison is reproducible from the
 saved per-game records.
 
 The final records are in the Git-ignored file
-`tuning/results/final-comparison-20261212-151203.json`. Rerunning the script
+`tuning_evaluation/results/final-comparison-20261212-153259.json`. Rerunning the script
 creates a new timestamped result file.
 
 A selected real-time check also ran the PPO agent with seed 2069 on the

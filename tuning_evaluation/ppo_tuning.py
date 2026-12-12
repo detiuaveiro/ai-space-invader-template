@@ -21,10 +21,10 @@ import stable_baselines3
 import torch
 from stable_baselines3 import PPO
 
-from ppo.environment import InvadersEnv
-from ppo.observation import DECISION_INTERVAL
-from ppo.train import DEFAULT_STEPS, train
-from tuning.common import INITIAL_SEEDS, MAX_STEPS, WAVE_CAP, rank_key, summarise
+from tuning_evaluation.ppo_helpers.environment import InvadersEnv
+from tuning_evaluation.ppo_helpers.observation import DECISION_INTERVAL
+from tuning_evaluation.ppo_helpers.train import DEFAULT_STEPS, train
+from tuning_evaluation.common import INITIAL_SEEDS, MAX_STEPS, WAVE_CAP, rank_key, summarise
 
 
 # Compare three fixed gamma/learning-rate settings as an initial PPO sweep.
@@ -37,8 +37,8 @@ DIFFICULTIES = ('standard', 'hard')
 TRAINING_SEEDS = (11, 12, 13)
 LEARNING_CURVE_SEEDS = tuple(range(1030, 1035))
 LEARNING_CURVE_INTERVAL = 50_000
-RESULTS_DIRECTORY = ROOT / 'tuning' / 'results'
-MODEL_DIRECTORY = ROOT / 'models'
+RESULTS_DIRECTORY = ROOT / 'tuning_evaluation' / 'results'
+MODEL_DIRECTORY = ROOT / 'tuning_evaluation' / 'saved' / 'models'
 
 
 def parse_arguments():
@@ -184,6 +184,7 @@ def retain_best_checkpoint(difficulty, selected_candidate, smoke):
     if smoke:
         return {'model': 'not saved during smoke run'}
 
+    MODEL_DIRECTORY.mkdir(parents=True, exist_ok=True)
     best_run = min(selected_candidate['training_runs'], key=rank_key)
     source_path = Path(best_run['temporary_model_path'])
     settings_path = model_path.with_suffix('.json')
@@ -232,7 +233,7 @@ def run_pipeline(args, results_path, metadata, started_at):
             }
 
         # Candidate paths refer to the temporary training directory and are no
-        # longer useful once the selected models have been copied to models/.
+        # longer useful once the selected models have been copied to tuning_evaluation/saved/models/.
         for mode in results.values():
             for candidate in mode['candidates']:
                 for run in candidate['training_runs']:
@@ -250,7 +251,7 @@ def run_pipeline(args, results_path, metadata, started_at):
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')
     if not args.smoke:
-        from tuning.report_plots import create_ppo_learning_curve
+        from tuning_evaluation.report_plots import create_ppo_learning_curve
 
         curve_path = ROOT / 'docs' / 'figures' / 'ppo-learning-curve.svg'
         create_ppo_learning_curve(report, curve_path)

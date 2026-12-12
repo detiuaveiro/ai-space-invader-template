@@ -131,7 +131,7 @@ def evaluate(pool, stage, agent, configs, seeds, cap, max_steps, difficulty='sta
 def metadata(agent, seeds, cap, max_steps, workers, elapsed, smoke, script, difficulty='standard'):
     names = [
         script,
-        'tuning/common.py',
+        'tuning_evaluation/common.py',
         'professor_interface/server/logic.py',
         'agents/simple_centroid_agent.py',
         'agents/base_agent.py',
@@ -163,7 +163,7 @@ def metadata(agent, seeds, cap, max_steps, workers, elapsed, smoke, script, diff
 
 def selected_configuration_path(agent, difficulty):
     """Return the version-controlled destination for a selected configuration."""
-    return ROOT / 'configurations' / f'{agent}_{difficulty}.json'
+    return ROOT / 'tuning_evaluation' / 'saved' / 'configurations' / f'{agent}_{difficulty}.json'
 
 
 def save_selected_configuration(path, *, agent, difficulty, parameters):

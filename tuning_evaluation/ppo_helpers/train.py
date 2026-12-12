@@ -9,8 +9,8 @@ import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 
-from ppo.environment import InvadersEnv
-from ppo.observation import DECISION_INTERVAL
+from tuning_evaluation.ppo_helpers.environment import InvadersEnv
+from tuning_evaluation.ppo_helpers.observation import DECISION_INTERVAL
 
 DEFAULT_STEPS = 500_000
 DEFAULT_SEED = 11

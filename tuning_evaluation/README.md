@@ -1,4 +1,4 @@
-# Tuning
+# Tuning and evaluation
 
 These scripts test agents using either the professor's game logic or the separate
 hard variant. They run games faster than real time without starting the server or opening the browser. The
@@ -36,13 +36,13 @@ From the repository root, activate the virtual environment and run:
 
 ```bash
 # Weighted centroid: tune and select a configuration
-caffeinate -i python tuning/centroid_tuning.py --workers 4
+caffeinate -i python tuning_evaluation/centroid_tuning.py --workers 4
 
 # Simple centroid: tune and select a configuration
-caffeinate -i python tuning/simple_centroid_tuning.py --workers 4
+caffeinate -i python tuning_evaluation/simple_centroid_tuning.py --workers 4
 
 # PPO: train and compare initial configurations
-caffeinate -i python tuning/ppo_tuning.py
+caffeinate -i python tuning_evaluation/ppo_tuning.py
 ```
 
 `caffeinate -i` prevents idle system sleep on macOS while a command runs; omit it
@@ -50,10 +50,10 @@ on other systems. The two centroid scripts run several games at once using worke
 processes and show progress. PPO runs candidates and their tuning games sequentially.
 
 All three tuning scripts write a new JSON file in
-`tuning/results/` **after completion** and accept `--output path.json`
+`tuning_evaluation/results/` **after completion** and accept `--output path.json`
 and `--smoke`. They do not overwrite existing results; smoke checks are not
 evaluations. Interrupted runs do not automatically resume. Git ignores tuning results, while
-trained models in `models/` can be committed for the report and submission.
+trained models in `tuning_evaluation/saved/models/` can be committed for the report and submission.
 Scripted results record source hashes; PPO results record model hashes, settings when
 available and library versions. Record the code revision for every experiment.
 
@@ -65,8 +65,8 @@ always runs both modes. Direct PPO training still accepts a difficulty option.
 For example:
 
 ```bash
-python tuning/centroid_tuning.py --difficulty hard --workers 4
-python -m ppo.train --output models/ppo-hard.zip --difficulty hard
+python tuning_evaluation/centroid_tuning.py --difficulty hard --workers 4
+python -m tuning_evaluation.ppo_helpers.train --output tuning_evaluation/saved/models/ppo-hard.zip --difficulty hard
 ```
 
 Results and new PPO training settings record the selected difficulty. Use the
@@ -134,7 +134,7 @@ standard servers; this single-seed check is not a full reproducibility study.
 Run the all-agent comparison after fixing policies and settings:
 
 ```bash
-python tuning/final_evaluation.py
+python tuning_evaluation/final_evaluation.py
 ```
 
 By default, it compares Random, Simple centroid, Weighted centroid and PPO on
@@ -160,10 +160,10 @@ agents or protocol; if they are, reserve a fresh final set for the changed work.
 
 ## Selected configuration files
 
-After a complete centroid tuning run, the selected settings are written to `configurations/centroid_standard.json`,
-`configurations/centroid_hard.json`, `configurations/simple_centroid_standard.json`
-or `configurations/simple_centroid_hard.json`, depending on the agent and mode.
-The full run remains in `tuning/results/`. Selected configuration files
+After a complete centroid tuning run, the selected settings are written to `tuning_evaluation/saved/configurations/centroid_standard.json`,
+`tuning_evaluation/saved/configurations/centroid_hard.json`, `tuning_evaluation/saved/configurations/simple_centroid_standard.json`
+or `tuning_evaluation/saved/configurations/simple_centroid_hard.json`, depending on the agent and mode.
+The full run remains in `tuning_evaluation/results/`. Selected configuration files
 can be committed; the detailed results are Git-ignored.
 
 Smoke runs never save selected configurations. Files are not overwritten on a
@@ -245,9 +245,9 @@ and the random agent seed.
 
 Install the optional dependency with `python -m pip install -e '.[ppo]'`.
 
-- `python -m ppo.train --output models/my-ppo.zip` trains a new model and
+- `python -m tuning_evaluation.ppo_helpers.train --output tuning_evaluation/saved/models/my-ppo.zip` trains a new model and
   saves its settings alongside it. Output files are never intentionally overwritten.
-- `python tuning/ppo_tuning.py` runs the full workflow for both difficulties:
+- `python tuning_evaluation/ppo_tuning.py` runs the full workflow for both difficulties:
   it trains three configurations with three seeds each, evaluates them on seeds
   1000–1029, selects settings, then retains the best evaluated seed model from
   the winning configuration for each mode. It saves
@@ -265,10 +265,10 @@ Install the optional dependency with `python -m pip install -e '.[ppo]'`.
   candidate's result also includes per-training-seed summaries.
 - After selecting settings independently for each mode, the script keeps the
   best of its three evaluated training-seed checkpoints for that configuration.
-  It writes `models/ppo-standard.zip` and `models/ppo-hard.zip`, plus one JSON
+  It writes `tuning_evaluation/saved/models/ppo-standard.zip` and `tuning_evaluation/saved/models/ppo-hard.zip`, plus one JSON
   settings file beside each model.
 - `--smoke` runs a tiny workflow check, not an evaluation. Results are saved as
-  JSON under `tuning/results/` by default, including each game and its
+  JSON under `tuning_evaluation/results/` by default, including each game and its
   ending. Tuning games use the standard 200-wave and 200,000-tick limits.
 
 ### Settings and tuning scope
@@ -286,20 +286,20 @@ the tuning search.
 | Learning rate | 0.0003 | **Tuned**; candidates also include 0.0001 | `PPO_CONFIGURATIONS` |
 | Entropy coefficient | 0.01 | Fixed | `--entropy` for direct training |
 | Policy and value network | Separate MLPs, each with two 64-unit hidden layers | Fixed in tuning | `--hidden` changes both layer widths for direct training |
-| Rollout length | 1,024 decisions | Fixed | `ROLLOUT_STEPS` in `ppo/train.py` |
-| Minibatch size | 128 | Fixed | `BATCH_SIZE` in `ppo/train.py` |
-| Optimisation epochs | 5 | Fixed | `OPTIMIZATION_EPOCHS` in `ppo/train.py` |
+| Rollout length | 1,024 decisions | Fixed | `ROLLOUT_STEPS` in `tuning_evaluation/ppo_helpers/train.py` |
+| Minibatch size | 128 | Fixed | `BATCH_SIZE` in `tuning_evaluation/ppo_helpers/train.py` |
+| Optimisation epochs | 5 | Fixed | `OPTIMIZATION_EPOCHS` in `tuning_evaluation/ppo_helpers/train.py` |
 | Other PPO optimiser settings | GAE lambda 0.95; clip range 0.2; value coefficient 0.5; max gradient norm 0.5; advantage normalisation on; value clipping and target KL unset; state-dependent exploration off | Fixed | Stable-Baselines3 defaults; its version is pinned in `pyproject.toml` |
 | Network activation and initialisation | Tanh activation; orthogonal initialisation on | Fixed | Stable-Baselines3 `MlpPolicy` defaults |
-| Device | CPU | Fixed | `ppo/train.py` |
+| Device | CPU | Fixed | `tuning_evaluation/ppo_helpers/train.py` |
 | Difficulty | Standard and hard | The all-in-one tuning script runs both modes | `DIFFICULTIES` in `ppo_tuning.py`; direct training accepts `--difficulty` |
-| Game seeds during training | Sampled from 0–999 | Fixed seed range; sequence depends on the PPO training seed | `ppo/environment.py` |
-| Episode end during training | Defeat, 50 waves cleared or 200,000 ticks | Fixed | `InvadersEnv` in `ppo/environment.py` |
+| Game seeds during training | Sampled from 0–999 | Fixed seed range; sequence depends on the PPO training seed | `tuning_evaluation/ppo_helpers/environment.py` |
+| Episode end during training | Defeat, 50 waves cleared or 200,000 ticks | Fixed | `InvadersEnv` in `tuning_evaluation/ppo_helpers/environment.py` |
 | Training reward | +1 per 10 positive score points, +1 per wave, -15 per life lost, -0.001 per tick | Fixed | `InvadersEnv.step` |
-| Observation and actions | 22 current-state features; idle, left, right or shoot | Fixed | `ppo/observation.py` |
-| Action interval | One choice per 3 game ticks; action applies on first tick | Fixed | `DECISION_INTERVAL` in `ppo/observation.py` |
-| Game rate | 30 ticks per simulated second | Fixed | `FPS` in `ppo/environment.py` |
-| Evaluation games per candidate | Development seeds 1000–1029; 90 games per configuration; deterministic actions; 200-wave and 200,000-tick limits | Fixed | `ppo_tuning.py` and `tuning/common.py` |
+| Observation and actions | 22 current-state features; idle, left, right or shoot | Fixed | `tuning_evaluation/ppo_helpers/observation.py` |
+| Action interval | One choice per 3 game ticks; action applies on first tick | Fixed | `DECISION_INTERVAL` in `tuning_evaluation/ppo_helpers/observation.py` |
+| Game rate | 30 ticks per simulated second | Fixed | `FPS` in `tuning_evaluation/ppo_helpers/environment.py` |
+| Evaluation games per candidate | Development seeds 1000–1029; 90 games per configuration; deterministic actions; 200-wave and 200,000-tick limits | Fixed | `ppo_tuning.py` and `tuning_evaluation/common.py` |
 | Learning-curve evaluations | Every 50,000 decisions on development seeds 1030–1034; 50-wave and 200,000-tick limits | Diagnostic only; not used for model selection | `LEARNING_CURVE_SEEDS` and `LEARNING_CURVE_INTERVAL` in `ppo_tuning.py` |
 
 In short, this is a small initial search: **only gamma and learning rate are
@@ -308,7 +308,7 @@ not part of the candidate search. The script runs both difficulties in one
 invocation, uses temporary candidate checkpoints, selects each mode's best
 evaluated checkpoint from its winning configuration, and saves one combined
 results JSON. Candidate checkpoints are removed when the script finishes; the
-two final model archives and their metadata remain in `models/`. The retained
+two final model archives and their metadata remain in `tuning_evaluation/saved/models/`. The retained
 seed was selected on development seeds, so its score there is optimistic; use
 the reserved final seeds to estimate performance.
 Network shape, reward, observations, actions and game limits remain fixed so
@@ -329,7 +329,7 @@ PPO decisions per model (500,736 actual after completing full rollouts), and
 candidate-evaluation game seeds 1000–1029. Each candidate's metrics below pool
 its 90 games. The same run evaluated checkpoints every 50,000 decisions on
 seeds 1030–1034. Per-game evaluation and learning-curve records are in the
-combined JSON under `tuning/results/`.
+combined JSON under `tuning_evaluation/results/`.
 
 | Difficulty | Gamma | Learning rate | Mean waves ± SD | Cap reached |
 |---|---:|---:|---:|---:|

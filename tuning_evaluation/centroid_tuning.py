@@ -14,7 +14,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
-# Permit `python tuning/centroid_tuning.py` from the repository root.
+# Permit `python tuning_evaluation/centroid_tuning.py` from the repository root.
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 import numpy as np
 from agents.centroid_agent import choose_action
 from hard_game import game_class
-from tuning.common import (
+from tuning_evaluation.common import (
     INITIAL_SEEDS,
     REFINEMENT_SEEDS,
     FPS,
@@ -225,8 +225,8 @@ def run_refinement(pool, plan, difficulty, initial):
 
 def build_results(args, plan, started, initial, top, refined):
     files = (
-        'tuning/centroid_tuning.py',
-        'tuning/common.py',
+        'tuning_evaluation/centroid_tuning.py',
+        'tuning_evaluation/common.py',
         'agents/centroid_agent.py',
         'professor_interface/server/logic.py',
     )

@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from tuning.centroid_tuning import rank_key, prepare_search as weighted_search
-from tuning.simple_centroid_tuning import prepare_search as simple_search
-from tuning.common import save_selected_configuration
+from tuning_evaluation.centroid_tuning import rank_key, prepare_search as weighted_search
+from tuning_evaluation.simple_centroid_tuning import prepare_search as simple_search
+from tuning_evaluation.common import save_selected_configuration
 
 
 class TuningPipelineTests(unittest.TestCase):

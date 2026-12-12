@@ -4,7 +4,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 from hard_game import game_class
-from ppo.observation import ACTIONS, DECISION_INTERVAL, encode
+from tuning_evaluation.ppo_helpers.observation import ACTIONS, DECISION_INTERVAL, encode
 
 FPS = 30
 

@@ -76,7 +76,7 @@ class HardModeTests(unittest.TestCase):
 
     def test_ppo_environment_selects_hard_game(self):
         try:
-            from ppo.environment import InvadersEnv
+            from tuning_evaluation.ppo_helpers.environment import InvadersEnv
         except ImportError:
             self.skipTest('Install the optional PPO dependencies')
         env = InvadersEnv(seed_value=1000, difficulty='hard')

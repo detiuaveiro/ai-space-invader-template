@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-CONFIGURATION_DIR = Path(__file__).resolve().parents[1] / 'configurations'
+CONFIGURATION_DIR = Path(__file__).resolve().parents[1] / 'tuning_evaluation' / 'saved' / 'configurations'
 
 
 def load_selected_configuration(agent, difficulty):
