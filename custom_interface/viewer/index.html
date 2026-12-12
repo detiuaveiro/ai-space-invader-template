@@ -105,6 +105,12 @@
                     width="440"
                     height="440"
                 ></canvas>
+                <div class="capture-controls" aria-label="Game capture">
+                    <button id="screenshot-btn" class="quiet-button" type="button" disabled>Save screenshot</button>
+                    <button id="record-btn" class="quiet-button" type="button" disabled>Record video</button>
+                    <a id="download-video" class="quiet-button" hidden>Download video</a>
+                    <span id="recording-status" role="status" aria-live="polite"></span>
+                </div>
                 <p id="result" class="result" role="status" hidden></p>
             </section>
             <div id="right-panel">

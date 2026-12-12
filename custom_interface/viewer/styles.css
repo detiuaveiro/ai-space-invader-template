@@ -219,6 +219,46 @@ h1 > span {
 #game-canvas:focus {
     outline: none;
 }
+.capture-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 2px 0;
+}
+.capture-controls button,
+.capture-controls a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 5px 10px;
+    background: var(--raised);
+    color: var(--text);
+    border-radius: 8px;
+    font-size: var(--font-xs);
+    text-decoration: none;
+}
+.capture-controls button:hover:not(:disabled),
+.capture-controls a:hover {
+    background: var(--blue);
+    color: var(--background);
+}
+.capture-controls button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+#record-btn[data-recording='true'] {
+    background: var(--red);
+    color: var(--background);
+}
+#recording-status {
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+#recording-status[data-recording='true'] {
+    color: var(--red);
+}
 #control-panel {
     grid-column: 1;
     grid-row: 1;

@@ -177,6 +177,8 @@ class BrowserGameServer(SpaceInvadersGameServer):
                 self._starting = True
                 self._connected.clear()
                 arguments = [sys.executable, "-m", module, "--uri", self.agent_uri]
+                if selected == "ppo":
+                    arguments += ["--difficulty", self.difficulty]
                 if self.agent_parameters is not None:
                     settings = self.agent_parameters
                     arguments += [

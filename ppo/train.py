@@ -13,7 +13,7 @@ from ppo.environment import InvadersEnv
 from ppo.observation import DECISION_INTERVAL
 
 DEFAULT_MODEL = Path('models/ppo.zip')
-DEFAULT_STEPS = 400_000
+DEFAULT_STEPS = 500_000
 DEFAULT_SEED = 11
 DEFAULT_LEARNING_RATE = 0.0003
 DEFAULT_GAMMA = 0.995
@@ -23,6 +23,28 @@ ROLLOUT_STEPS = 1024
 BATCH_SIZE = 128
 OPTIMIZATION_EPOCHS = 5
 PROGRESS_INTERVAL = 20_000
+DEFAULT_CURVE_INTERVAL = 50_000
+
+
+def evaluate_checkpoint(model, seeds, difficulty):
+    """Measure one checkpoint on fixed game seeds without changing its training environment."""
+    games = []
+
+    for seed in seeds:
+        env = InvadersEnv(seed_value=seed, difficulty=difficulty)
+        try:
+            state, _ = env.reset()
+            while True:
+                action, _ = model.predict(state, deterministic=True)
+                state, _, terminated, truncated, info = env.step(action)
+                if terminated or truncated:
+                    break
+            info['seed'] = seed
+            games.append(info)
+        finally:
+            env.close()
+
+    return games
 
 
 class Progress(BaseCallback):
@@ -43,6 +65,33 @@ class Progress(BaseCallback):
         return True
 
 
+class LearningCurve(BaseCallback):
+    """Evaluate the current policy periodically and retain per-seed outcomes."""
+
+    def __init__(self, seeds, interval, difficulty):
+        super().__init__()
+        self.seeds = tuple(seeds)
+        self.interval = interval
+        self.difficulty = difficulty
+        self.next_evaluation = interval
+        self.points = []
+
+    def _on_step(self):
+        if self.num_timesteps < self.next_evaluation:
+            return True
+
+        games = evaluate_checkpoint(self.model, self.seeds, self.difficulty)
+        self.points.append({'decisions': self.num_timesteps, 'games': games})
+        print(
+            f'Learning curve: evaluated {self.num_timesteps:,} decisions '
+            f'on {len(games)} fixed seeds',
+            flush=True,
+        )
+        while self.next_evaluation <= self.num_timesteps:
+            self.next_evaluation += self.interval
+        return True
+
+
 def train(
     output,
     *,
@@ -53,6 +102,8 @@ def train(
     entropy=DEFAULT_ENTROPY,
     hidden=DEFAULT_HIDDEN_SIZE,
     difficulty='standard',
+    curve_seeds=(),
+    curve_interval=DEFAULT_CURVE_INTERVAL,
 ):
     """Train a model and save it alongside its settings without replacing existing files."""
     output = Path(output)
@@ -95,7 +146,14 @@ def train(
 
         # PPO completes whole rollouts, so the actual count can exceed the requested budget.
         print(f'Training PPO for at least {steps:,} decisions (whole PPO rollouts).', flush=True)
-        model.learn(total_timesteps=steps, callback=Progress(steps))
+        callbacks = [Progress(steps)]
+        learning_curve = None
+        if curve_seeds:
+            if curve_interval < 1:
+                raise ValueError('Learning-curve interval must be positive')
+            learning_curve = LearningCurve(curve_seeds, curve_interval, difficulty)
+            callbacks.append(learning_curve)
+        model.learn(total_timesteps=steps, callback=callbacks)
         model.save(output)
         config = build_metadata(
             model,
@@ -106,6 +164,9 @@ def train(
             entropy=entropy,
             hidden=hidden,
             difficulty=difficulty,
+            learning_curve=learning_curve.points if learning_curve else [],
+            curve_seeds=curve_seeds,
+            curve_interval=curve_interval,
         )
         save_metadata(output, config)
     finally:
@@ -115,7 +176,20 @@ def train(
     return config
 
 
-def build_metadata(model, *, steps, seed, learning_rate, gamma, entropy, hidden, difficulty):
+def build_metadata(
+    model,
+    *,
+    steps,
+    seed,
+    learning_rate,
+    gamma,
+    entropy,
+    hidden,
+    difficulty,
+    learning_curve,
+    curve_seeds,
+    curve_interval,
+):
     """Collect the settings needed to reproduce this training run."""
     return {
         'requested_decisions': steps,
@@ -135,6 +209,9 @@ def build_metadata(model, *, steps, seed, learning_rate, gamma, entropy, hidden,
         'max_ticks': 200_000,
         'fps': 30,
         'decision_interval': 3,
+        'learning_curve_seeds': list(curve_seeds),
+        'learning_curve_interval': curve_interval if curve_seeds else None,
+        'learning_curve': learning_curve,
     }
 
 
@@ -161,6 +238,14 @@ def main():
     parser.add_argument('--entropy', type=float, default=DEFAULT_ENTROPY)
     parser.add_argument('--hidden', type=int, default=DEFAULT_HIDDEN_SIZE)
     parser.add_argument('--difficulty', choices=('standard', 'hard'), default='standard')
+    parser.add_argument(
+        '--curve-seeds',
+        type=int,
+        nargs='*',
+        default=[],
+        help='Optional fixed game seeds for periodic checkpoint evaluations',
+    )
+    parser.add_argument('--curve-interval', type=int, default=DEFAULT_CURVE_INTERVAL)
     args = parser.parse_args()
     try:
         train(
@@ -172,6 +257,8 @@ def main():
             entropy=args.entropy,
             hidden=args.hidden,
             difficulty=args.difficulty,
+            curve_seeds=args.curve_seeds,
+            curve_interval=args.curve_interval,
         )
     except (ValueError, FileExistsError) as error:
         parser.error(str(error))

@@ -4,7 +4,7 @@ Universidade de Aveiro · Fundamentos de Aprendizagem Automática · 2026/2027
 
 Build and evaluate an agent for the professor's Space Invaders game.
 The first scripted agent tracks the wave centroid and shoots nearby divers.
-A formal evaluation and baseline comparison remain to be completed.
+The scripted and PPO agents have been evaluated on the reserved final seed set.
 
 ## Repository structure
 
@@ -99,6 +99,10 @@ disabled by default, and reflects the selected parameters used by the running ag
 History is stored in this browser tab’s session storage, so it survives reloads
 and server restarts in the same tab. Closing the tab normally ends the session.
 If browser storage is unavailable or full, new history stays in memory only.
+Use **Save screenshot** to download a PNG of the game canvas. To save a video,
+press **Record video**, then **Stop recording**, then **Download video**. The
+browser saves WebM or MP4, depending on support. Captures include the game and
+its overlay, not the surrounding page.
 Fonts are served locally; their licence is in `custom_interface/viewer/source-sans-3-license.txt`.
 Register new automatic choices in `AUTOMATIC_AGENTS` in `custom_interface/server.py`.
 Every agent implementation belongs in the shared `agents/` folder.
@@ -137,16 +141,16 @@ selected shooting distance (currently 1.9 cells); otherwise it continues
 to track the centroid. Its selected movement tolerance is currently 0.8 cells
 in both difficulty modes.
 Shooting takes priority over movement because the server accepts one action at a
-time. The deterministic policy accepts `--seed` for launcher compatibility and
-has not yet been formally evaluated.
+time. The deterministic policy accepts `--seed` for launcher compatibility. Its
+final results are included in [the comparison below](#final-comparison-results).
 
-The [tuning guide](tuning/tuning.md) covers tuning this agent. The random
-baseline will be evaluated in the final comparison.
+The [tuning guide](tuning/tuning.md) covers tuning this agent. The random baseline
+is included in the final comparison below.
 
 ## Centroid and proximity agent
 
 The [design record](docs/agent-design.md) covers the policy and its current
-selected parameters. Final evaluation is still required.
+selected parameters. Final results are included in [the comparison below](#final-comparison-results).
 
 Select **Centroid agent** in the custom UI and press Play, or run the same shared
 agent against either server from the repository root:
@@ -188,14 +192,19 @@ PPO learns a policy from game rewards. Install its optional dependencies with
 `python -m pip install -e '.[ppo]'`. They are not required for the scripted agents.
 
 - Train a new model: `python -m ppo.train --output models/my-ppo.zip`
-- Run a model against either server: `python -m agents.ppo_agent --model models/my-ppo.zip`
-- The custom interface uses `models/ppo.zip` for its **PPO agent** option.
-  To use another model there, train it to that path when it does not already exist.
+- Run the tuned PPO model against either server: `python -m agents.ppo_agent`
+  (use `--difficulty hard` for hard mode). `--model path.zip` overrides it.
+- The custom interface selects `models/ppo-standard.zip` or `models/ppo-hard.zip`
+  for its **PPO agent** option, matching the server's difficulty.
+- `models/ppo.zip` remains the earlier generic checkpoint; the tuned models are
+  the standard and hard models used for final evaluation.
 - Trained models and their settings are stored in `models/` and can be committed.
-  `models/ppo.zip` is an initial model trained on the standard game; it is not
-  yet a final tuned model. See [model details](models/README.md).
+  The earlier `models/ppo.zip` remains available for explicit experiments;
+  the two difficulty-specific files are the selected models. See [model details](models/README.md).
 - Tune both modes and train their final models in one run:
-  `python tuning/ppo_tuning.py` (400,000 PPO decisions per model by default).
+  `python tuning/ppo_tuning.py` (500,000 PPO decisions per model by default).
+  It evaluates checkpoints every 50,000 decisions on development seeds 1030–1034
+  and saves a PPO learning-curve figure. Checkpoint results do not select models.
 
 See the [tuning guide](tuning/tuning.md) for seed
 ranges, rewards, options and interpretation. The live agent acts once per three
@@ -297,7 +306,24 @@ The custom server selects the variant with `--difficulty hard`; the fast
 tuning scripts accept the same flag. They default to standard.
 The professor's original live server runs standard only. Include the movement
 fix as well as the harder progression when interpreting a standard-versus-hard
-comparison. Full comparative evaluations are still to be run.
+comparison. The 100-seed direct-logic comparison is complete. One paired live
+PPO run also matched on seed 2069; more live checks remain.
+
+## Issue found in the professor's template
+
+**Formation movement can jump slightly when the score changes.** On each update,
+the template recalculates formation speed from the current score, then uses that
+new speed to calculate sinusoidal positions from all elapsed time. When shooting
+an alien changes the score, this retroactively changes the formation phase and
+can move the formation by a small amount in one tick. This is a position
+discontinuity, not a slow frame or a change to the round's discrete difficulty.
+
+To reproduce it, start the professor's standard game with a fixed seed, allow
+the formation to move, and hit an alien. Compare formation positions just before
+and after the score increase; the movement step can include a small extra jump.
+The original professor code is unchanged in this repository. Hard mode removes
+the discontinuity by accumulating movement phase over time while preserving the
+professor's standard mode as the reference behavior.
 
 ## Why the versions behave differently
 
@@ -338,6 +364,95 @@ either server or a browser, so games run as fast as the computer allows. Use the
 seeds, game rules and stopping limits when comparing agents. Scripted agents decide
 every tick; PPO decides every three ticks. Repeat selected games through the real-time
 servers: network scheduling can change outcomes even with the same seed.
+
+### Final comparison and report figures
+
+After fixing the agent choices and evaluation protocol, run the reserved 100-seed
+comparison for all four agents and both difficulties:
+
+```bash
+python tuning/final_evaluation.py
+```
+
+The completed comparison evaluated seeds 2000–2099 at 30 FPS, from wave 1, with a 200-wave cap
+and a 200,000-tick safety limit. The random agent uses its game seed as its action
+seed. One JSON file under `tuning/results/` keeps every game, ending, seed,
+configuration/model hash and summary. The script also writes comparison,
+behaviour, outcome-diagnostic and agent-pipeline SVG figures to `docs/figures/`.
+Use `--seeds 2000 2001` for a short development run; use the full reserved set for
+reported results. The plots show individual games as well as summary spread.
+
+PPO tuning writes `docs/figures/ppo-learning-curve.svg`. It plots mean waves
+cleared at deterministic checkpoint evaluations against training decisions;
+its band shows variation across the three training seeds. Captions and discussion
+of every figure belong in the final report.
+
+In the custom browser, **Save screenshot** downloads a game-canvas PNG. For a
+video, press **Record video**, play the game, press **Stop recording**, then
+press **Download video**. The browser records the canvas as WebM or MP4 when
+supported; captures do not include browser controls or the surrounding page.
+
+### Final comparison results
+
+The first final comparison ran all four agents on the same 100 reserved seeds
+(2000–2099), in both modes. Values are mean ± sample standard deviation. Games
+started at wave 1 and stopped on defeat or at the 200-wave cap; none hit the
+200,000-tick limit.
+
+| Mode | Agent | Score | Waves cleared | Lives lost | Reached cap |
+|---|---|---:|---:|---:|---:|
+| Standard | Random | 210 ± 121 | 1.38 ± 0.74 | 3.00 ± 0.00 | 0/100 |
+| Standard | Simple centroid | 1,192 ± 533 | 5.73 ± 2.29 | 3.00 ± 0.00 | 0/100 |
+| Standard | Weighted centroid | 49,887 ± 34 | 200.00 ± 0.00 | 0.19 ± 0.42 | 100/100 |
+| Standard | PPO | 22,772 ± 11,607 | 102.13 ± 51.54 | 2.91 ± 0.32 | 8/100 |
+| Hard | Random | 211 ± 127 | 1.41 ± 0.78 | 3.00 ± 0.00 | 0/100 |
+| Hard | Simple centroid | 1,569 ± 814 | 7.37 ± 3.50 | 3.00 ± 0.00 | 0/100 |
+| Hard | Weighted centroid | 3,055 ± 160 | 12.90 ± 0.66 | 3.00 ± 0.00 | 0/100 |
+| Hard | PPO | 3,576 ± 165 | 18.83 ± 1.23 | 3.00 ± 0.00 | 0/100 |
+
+On standard rules, the weighted centroid reached the cap in every run. On hard
+rules, PPO cleared the most waves on average, though every agent lost all three
+lives before the cap. This direct-logic comparison is reproducible from the
+saved per-game records.
+
+The final records are in the Git-ignored file
+`tuning/results/final-comparison-20261212-141502.json`. Rerunning the script
+creates a new timestamped result file.
+
+A selected real-time check also ran the PPO agent with seed 2069 on the
+professor and custom standard servers. Both ended at 10 waves, score 2,100,
+three lives lost, and game over. This single paired run passed; it does not
+establish matching outcomes on every seed.
+
+### Report figures
+
+![Agent pipeline](docs/figures/agent-pipeline.svg)
+
+*Figure 1. All four policies receive the game observation and issue actions to
+the same standard or hard game logic.*
+
+![Example game behaviour](docs/figures/game-behaviour.svg)
+
+*Figure 2. The weighted-centroid agent's ship position and alien targets during
+the first 1,800 ticks of standard-mode seed 2000. It follows the target between
+attacks and holds position during a dive.*
+
+![Final-seed agent comparison](docs/figures/final-comparison.svg)
+
+*Figure 3. Per-seed scores, waves cleared and lives lost for both modes. Points
+show individual games; boxes show the interquartile range and markers show means.*
+
+![Run outcomes](docs/figures/outcome-diagnostics.svg)
+
+*Figure 4. Defeats, cap hits and tick-limit stops across the 100 runs per agent
+and mode. The weighted centroid reached the standard cap in all 100 runs; no
+hard-mode agent reached it.*
+
+![PPO learning curve](docs/figures/ppo-learning-curve.svg)
+
+*Figure 5. Mean waves reached by the selected PPO settings at periodic training
+checkpoints. Each point averages five development seeds; the band shows variation
+across the three training seeds. Curve games stop at 50 waves or 200,000 ticks.*
 
 ### Project tests and server comparison
 
@@ -395,37 +510,17 @@ python -m unittest discover -s tests -v
 
 ## Remaining work
 
-Both centroid agents have been tuned on standard and hard difficulty. A final
-baseline comparison and full-game professor-server reproducibility check remain.
+The PPO models, tuning curves, final comparison and required figures are now in
+place. Remaining work:
 
-- **Finish PPO:** the combined tuning run has trained `ppo-standard.zip` and
-  `ppo-hard.zip`. Validate the models in the server interfaces
-  and assess them on the reserved final seeds; see the [PPO results and caveats](tuning/tuning.md#latest-ppo-tuning-results).
-  Keep the random and simple scripted agents as baselines.
-- **Complete a fair comparison:** evaluate all selected agents, including the
-  random and simple scripted baselines, under the same game, 30 FPS, starting
-  wave, seeds and stopping rules. Reserve game seeds 2000–2099 for the final
-  comparison after agent and protocol decisions, and record the random agent's
-  own seed. Verify the final seeds have not influenced model or protocol choices.
-  Report score, waves cleared, lives lost, mean and spread, capped runs and failures.
-  The 200-wave cap and 200,000-tick limit are evaluation choices, not natural
-  game-over results. See the [tuning guide](tuning/tuning.md).
-- **Verify live-server reproducibility:** use the comparison script to stop at
-  the cap without modifying the professor server. Repeat selected seeded games
-  through the real WebSocket connection, compare the outcomes and document any
-  differences from the fast direct-logic runner. A short connection check passed;
-  full-game matching has not been established.
-- **Keep the results:** files under `tuning/results/` are local and
-  Git-ignored. Decide which files to include in the submission. Record the code
-  version, dependencies, commands, seeds and parameters used.
-- **Finish the README/report:** complete group identification and topic-email
-  status; explain the problem, observations, approach, optimisation, search space,
-  protocol and separation of tuning and evaluation seeds. Add the final comparison
-  table with spread, failure analysis, limitations, conclusions and next steps.
-- **Prepare required figures and issues:** include an agent or pipeline diagram,
-  a game-behaviour plot, a baseline comparison with spread, and a learning curve
-  or diagnostic plot. Caption and discuss each. Document any genuine template
-  issues with steps to reproduce them.
+- Repeat more selected final games through the professor's live server and
+  record any differences from the fast direct-logic results. The paired PPO
+  check on seed 2069 matched between the professor and custom servers.
+- Complete group identification and topic-email status. Review the report text,
+  discuss results and failure cases, state limitations and conclusions, and add
+  reproducible details for any reportable template issue.
+- Prepare the professor-confirmed custom-interface/hard-mode pull request if it
+  is part of the submission plan.
 
 For report figures, use Source Sans 3 and the group's agreed colour palette.
 Check `Assignment Brief.pdf` before submission; these items do not by themselves

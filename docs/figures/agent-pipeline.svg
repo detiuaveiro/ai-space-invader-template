@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Game state is observed by four alternative agents. Each selects an action for the shared game rules." viewBox="0 0 1160 410" width="1160" height="410">
+<style>text{font-family:"Source Sans 3","Avenir Next",Arial,sans-serif} .title{font-size:26px;font-weight:600;fill:#F5F5F5} .subtitle{font-size:14px;fill:#ABABAB} .label{font-size:14px;fill:#F5F5F5} .small{font-size:12px;fill:#ABABAB} .axis{stroke:#383838;stroke-width:1} .grid{stroke:#282828;stroke-width:1} .panel{fill:#181818} .accent{font-weight:600}</style>
+<title>Agent and game pipeline</title>
+<rect width="1160" height="410" fill="#080808"/>
+<text x="48.0" y="48.0" text-anchor="start" fill="#F5F5F5" font-size="26px" font-weight="600">Agent and game pipeline</text>
+<text x="48.0" y="74.0" text-anchor="start" fill="#F5F5F5" class="subtitle">All agents receive the same game state and act through the same rules.</text>
+<rect x="42" y="133" width="220" height="175" rx="14" fill="#181818" stroke="#383838" opacity="1"/>
+<rect x="42" y="133" width="220" height="5" rx="3" fill="#64B5FF"/>
+<text x="58.0" y="165.0" text-anchor="start" fill="#64B5FF" font-size="17px" font-weight="600">Game observation</text>
+<text x="58.0" y="198.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Player position and lives</text>
+<text x="58.0" y="223.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Alien and laser states</text>
+<text x="58.0" y="248.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Wave and legal actions</text>
+<rect x="313" y="133" width="365" height="175" rx="14" fill="#181818" stroke="#383838" opacity="1"/>
+<rect x="313" y="133" width="365" height="5" rx="3" fill="#FFD166"/>
+<text x="329.0" y="165.0" text-anchor="start" fill="#FFD166" font-size="17px" font-weight="600">Agent policy</text>
+<text x="329.0" y="198.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Random baseline</text>
+<text x="329.0" y="223.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Simple centroid heuristic</text>
+<text x="329.0" y="248.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Weighted centroid heuristic</text>
+<text x="329.0" y="273.0" text-anchor="start" fill="#F5F5F5" font-size="13px">PPO neural policy</text>
+<rect x="729" y="133" width="160" height="175" rx="14" fill="#181818" stroke="#383838" opacity="1"/>
+<rect x="729" y="133" width="160" height="5" rx="3" fill="#65FF9B"/>
+<text x="745.0" y="165.0" text-anchor="start" fill="#65FF9B" font-size="17px" font-weight="600">Action</text>
+<text x="745.0" y="198.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Idle</text>
+<text x="745.0" y="223.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Move west/east</text>
+<text x="745.0" y="248.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Shoot</text>
+<rect x="940" y="133" width="180" height="175" rx="14" fill="#181818" stroke="#383838" opacity="1"/>
+<rect x="940" y="133" width="180" height="5" rx="3" fill="#C69BFF"/>
+<text x="956.0" y="165.0" text-anchor="start" fill="#C69BFF" font-size="17px" font-weight="600">Game logic</text>
+<text x="956.0" y="198.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Standard: professor rules</text>
+<text x="956.0" y="223.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Hard: added progression</text>
+<text x="956.0" y="248.0" text-anchor="start" fill="#F5F5F5" font-size="13px">Collision, score, waves</text>
+<line x1="263.0" y1="220.0" x2="313.0" y2="220.0" stroke="#ABABAB" stroke-width="2"/>
+<path d="M 305 214 L 313 220 L 305 226" fill="none" stroke="#ABABAB" stroke-width="2"/>
+<line x1="678.0" y1="220.0" x2="729.0" y2="220.0" stroke="#ABABAB" stroke-width="2"/>
+<path d="M 721 214 L 729 220 L 721 226" fill="none" stroke="#ABABAB" stroke-width="2"/>
+<line x1="889.0" y1="220.0" x2="940.0" y2="220.0" stroke="#ABABAB" stroke-width="2"/>
+<path d="M 932 214 L 940 220 L 932 226" fill="none" stroke="#ABABAB" stroke-width="2"/>
+<text x="48.0" y="355.0" text-anchor="start" fill="#F5F5F5" class="small">Evaluation uses identical game seeds, starting wave, frame rate and stopping rules for every agent.</text>
+</svg>

@@ -7,12 +7,18 @@ wants to keep.
 
 ## Current model
 
-- `ppo.zip`: an initial PPO model trained on the **standard** game and is the default for the PPO agent and the
-  custom interface. It is a starting model, not yet the final tuned model.
+- `ppo.zip`: the earlier generic PPO checkpoint. It remains available for
+  explicit experiments but is no longer the default model.
 - `ppo.json`: the model's training settings, source and SHA-256 checksum.
 - `ppo-standard.zip` and `ppo-hard.zip`: final models created by the all-in-one
   PPO tuning script, with matching JSON settings files. The script retains these
-  two models and removes temporary candidate checkpoints when it completes.
+  two models and removes temporary candidate checkpoints when it completes. The
+  selected models use the 500,000-decision training budget. Their metadata records
+  checkpoint evaluations on development seeds 1030–1034.
+
+The PPO agent and custom interface select `ppo-standard.zip` by default and
+`ppo-hard.zip` when started with hard difficulty. `--model` selects a different
+checkpoint for a direct agent run.
 
 Training a new model also saves its settings in a JSON file beside the model.
 Avoid overwriting existing models; use a different output filename.

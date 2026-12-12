@@ -27,7 +27,7 @@ from ppo.train import DEFAULT_STEPS, train
 from tuning.common import INITIAL_SEEDS, MAX_STEPS, WAVE_CAP, rank_key, summarise
 
 
-# Keep this small initial comparison focused on gamma and learning rate.
+# Compare three fixed gamma/learning-rate settings as an initial PPO sweep.
 PPO_CONFIGURATIONS = (
     {'gamma': 0.995, 'learning_rate': 0.0003},
     {'gamma': 0.990, 'learning_rate': 0.0003},
@@ -35,6 +35,8 @@ PPO_CONFIGURATIONS = (
 )
 DIFFICULTIES = ('standard', 'hard')
 TRAINING_SEEDS = (11, 12, 13)
+LEARNING_CURVE_SEEDS = tuple(range(1030, 1035))
+LEARNING_CURVE_INTERVAL = 50_000
 RESULTS_DIRECTORY = ROOT / 'tuning' / 'results'
 MODEL_DIRECTORY = ROOT / 'models'
 
@@ -71,6 +73,8 @@ def prepare_run(args):
         'difficulties': list(DIFFICULTIES),
         'training_seeds': list(TRAINING_SEEDS),
         'development_seeds': list(INITIAL_SEEDS),
+        'learning_curve_seeds': [] if args.smoke else list(LEARNING_CURVE_SEEDS),
+        'learning_curve_interval': LEARNING_CURVE_INTERVAL,
         'requested_training_decisions_per_model': 1_024 if args.smoke else args.training_decisions,
         'maximum_game_ticks_per_model': (1_024 if args.smoke else args.training_decisions) * DECISION_INTERVAL,
         'decision_interval_ticks': DECISION_INTERVAL,
@@ -127,6 +131,8 @@ def train_and_evaluate_candidate(settings, candidate_index, training_seeds, seed
             steps=steps,
             seed=training_seed,
             difficulty=difficulty,
+            curve_seeds=LEARNING_CURVE_SEEDS if steps >= LEARNING_CURVE_INTERVAL else (),
+            curve_interval=LEARNING_CURVE_INTERVAL,
             **settings,
         )
         games = evaluate_model(
@@ -243,6 +249,12 @@ def run_pipeline(args, results_path, metadata, started_at):
     with results_path.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')
+    if not args.smoke:
+        from tuning.report_plots import create_ppo_learning_curve
+
+        curve_path = ROOT / 'docs' / 'figures' / 'ppo-learning-curve.svg'
+        create_ppo_learning_curve(report, curve_path)
+        print(f'PPO learning curve saved: {curve_path}', flush=True)
     print(f'Combined tuning results saved: {results_path}', flush=True)
 
 

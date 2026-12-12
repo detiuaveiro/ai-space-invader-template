@@ -2,8 +2,9 @@
 
 These scripts test agents using either the professor's game logic or the separate
 hard variant. They run games faster than real time without starting the server or opening the browser. The
-results help us develop the agents; the final comparison and full-game checks
-on the professor's server are still to be done.
+results help us develop the agents. The reserved-seed final comparison is
+complete; selected live-server checks remain useful because real-time network
+scheduling can differ from the fast runner.
 
 ## How the fast runner relates to the servers
 
@@ -93,16 +94,16 @@ seeds; the tuning scripts select a winner directly from those runs. We plan to
 compare the fixed agents on final seeds 2000–2099 for the report. There is no
 additional automatic development evaluation after selection.
 
-The final comparison script for all agents is still to be built. Previous
-tuning result files may contain a separate development check and source paths
-from the earlier workflow; those files are retained unchanged.
+PPO learning curves use development seeds 1030–1034; these checkpoints are for
+diagnosis only and do not choose a configuration or model. The final comparison
+uses the first 100 reserved seeds, 2000–2099.
 
 The random agent has its own random-number generator; record its seed when
 evaluating it. PPO records its training seed separately; deterministic tuning
 games add no action-sampling seed.
 
 Centroid tuning scripts stop after refinement, and PPO tuning stops after
-candidate selection. Final evaluation for all agents still needs to be added.
+candidate selection. The final comparison is run separately.
 If final results lead us to change an agent, use
 a fresh final set to assess the revised agent. Seed 42 in
 play commands is just an example. The professor's original tests use their own
@@ -124,7 +125,38 @@ standard deviations, ranges and counts, plus the settings and environment used.
 The same seed starts the game with the same random state, but different actions
 can lead to different events. The server and agent also run independently, so
 real-time connection timing may change results. Repeat selected games through
-the professor's server and report any differences from these fast runs.
+the professor's server and report any differences from these fast runs. One
+real-time PPO check on seed 2069 matched between the professor and custom
+standard servers; this single-seed check is not a full reproducibility study.
+
+## Final evaluation
+
+Run the all-agent comparison after fixing policies and settings:
+
+```bash
+python tuning/final_evaluation.py
+```
+
+By default, it compares Random, Simple centroid, Weighted centroid and PPO on
+the same 100 final seeds (2000–2099), in standard and hard modes. Each episode
+starts at wave 1 and ends on defeat, at 200 waves cleared or after 200,000 game
+ticks. The random policy's own seed equals that episode's game seed. PPO acts
+once every three game ticks; the scripted agents act every tick. Results include
+every game's score, waves cleared, lives lost, tick count, moves, shots, ending
+and seeds, plus means, sample standard deviations, ranges and counts.
+
+The script writes one JSON result file and generates four SVG figures:
+
+- `agent-pipeline.svg`: the shared observation, policy, action and game-logic path.
+- `game-behaviour.svg`: ship and alien target positions in one example run.
+- `final-comparison.svg`: every seed's score, waves and lives lost, with spread.
+- `outcome-diagnostics.svg`: defeat, cap and tick-limit counts for each agent.
+
+PPO tuning separately produces `ppo-learning-curve.svg`. Checkpoint outcomes are
+measured every 50,000 decisions on development seeds 1030–1034 and are not used
+to select the final checkpoint. Every report figure needs a caption and a short
+discussion of what it shows. Final evaluation seeds must not be used to change
+agents or protocol; if they are, reserve a fresh final set for the changed work.
 
 ## Selected configuration files
 
@@ -221,7 +253,9 @@ Install the optional dependency with `python -m pip install -e '.[ppo]'`.
   the winning configuration for each mode. It saves
   two final model archives plus one combined results JSON. Candidate checkpoints
   are temporary. Use `--training-decisions` to change the PPO decision budget
-  per model. The default run evaluates 270 games per mode.
+  per model. The default run evaluates 270 development games per mode and
+  records deterministic learning-curve evaluations every 50,000 decisions on
+  seeds 1030–1034. It makes one learning-curve figure after training.
 - The current candidates are `(gamma, learning rate)` = `(0.995, 0.0003)`,
   `(0.990, 0.0003)` and `(0.995, 0.0001)`. These are three explicit combinations,
   not a full grid. Each is trained with the same three training seeds and ranked
@@ -246,7 +280,7 @@ the tuning search.
 
 | Setting | Initial value | Status | How it is set |
 |---|---:|---|---|
-| Training decision budget | 400,000 PPO decisions requested per model (actual count rounds up to a complete 1,024-decision rollout) | Fixed for comparisons; command-line adjustable | `--training-decisions` in the all-in-one tuning script; `--steps` in direct training |
+| Training decision budget | 500,000 PPO decisions requested per model (actual count rounds up to a complete 1,024-decision rollout) | Fixed for comparisons; command-line adjustable | `--training-decisions` in the all-in-one tuning script; `--steps` in direct training |
 | PPO training seed | 11, 12 and 13 for candidates | Three independent runs per candidate; retain the best evaluated seed for each selected configuration | `TRAINING_SEEDS` in `ppo_tuning.py`; `--seed` in direct training |
 | Discount factor, gamma | 0.995 | **Tuned**; candidates also include 0.990 | `PPO_CONFIGURATIONS` |
 | Learning rate | 0.0003 | **Tuned**; candidates also include 0.0001 | `PPO_CONFIGURATIONS` |
@@ -266,6 +300,7 @@ the tuning search.
 | Action interval | One choice per 3 game ticks; action applies on first tick | Fixed | `DECISION_INTERVAL` in `ppo/observation.py` |
 | Game rate | 30 ticks per simulated second | Fixed | `FPS` in `ppo/environment.py` |
 | Evaluation games per candidate | Development seeds 1000–1029; 90 games per configuration; deterministic actions; 200-wave and 200,000-tick limits | Fixed | `ppo_tuning.py` and `tuning/common.py` |
+| Learning-curve evaluations | Every 50,000 decisions on development seeds 1030–1034; 50-wave and 200,000-tick limits | Diagnostic only; not used for model selection | `LEARNING_CURVE_SEEDS` and `LEARNING_CURVE_INTERVAL` in `ppo_tuning.py` |
 
 In short, this is a small initial search: **only gamma and learning rate are
 tuned**. Training decisions and output path are adjustable run options, but are
@@ -289,25 +324,27 @@ runner, so check selected models on both interfaces before drawing conclusions.
 
 ### Latest PPO tuning results
 
-Run on 12 December 2026 with training seeds 11, 12 and 13, 400,000 requested
-PPO decisions per candidate model, and development game seeds 1000–1029. Each
-candidate's metrics below pool its 90 games. The full per-game records and
-per-training-seed summaries are in the combined JSON under `tuning/results/`.
+Run on 12 December 2026 with training seeds 11, 12 and 13, 500,000 requested
+PPO decisions per model (500,736 actual after completing full rollouts), and
+candidate-evaluation game seeds 1000–1029. Each candidate's metrics below pool
+its 90 games. The same run evaluated checkpoints every 50,000 decisions on
+seeds 1030–1034. Per-game evaluation and learning-curve records are in the
+combined JSON under `tuning/results/`.
 
-| Difficulty | Gamma | Learning rate | Cap reached | Mean waves cleared | Mean lives lost |
-|---|---:|---:|---:|---:|---:|
-| Standard | 0.990 | 0.0003 | 4/90 | 79.16 | 2.92 |
-| Standard | 0.995 | 0.0003 | 0/90 | 48.39 | 3.00 |
-| Standard | 0.995 | 0.0001 | 0/90 | 10.26 | 3.00 |
-| Hard | 0.990 | 0.0003 | 0/90 | 18.67 | 3.00 |
-| Hard | 0.995 | 0.0003 | 0/90 | 17.30 | 3.00 |
-| Hard | 0.995 | 0.0001 | 0/90 | 7.87 | 3.00 |
+| Difficulty | Gamma | Learning rate | Mean waves ± SD | Cap reached |
+|---|---:|---:|---:|---:|
+| Standard | 0.990 | 0.0003 | 81.56 ± 54.14 | 5/90 |
+| Standard | 0.995 | 0.0003 | 74.47 ± 45.41 | 2/90 |
+| Standard | 0.995 | 0.0001 | 26.11 ± 20.09 | 0/90 |
+| Hard | 0.990 | 0.0003 | 18.73 ± 1.29 | 0/90 |
+| Hard | 0.995 | 0.0003 | 17.97 ± 2.05 | 0/90 |
+| Hard | 0.995 | 0.0001 | 12.79 ± 5.23 | 0/90 |
 
 The selected settings are **gamma 0.990, learning rate 0.0003** for both modes.
-The retained standard checkpoint is from training seed 11: it reached the cap
-in 3/30 development games and averaged 97.4 waves. The other seeds averaged
-98.37 waves (1/30 capped) and 41.70 waves (0/30 capped). The retained hard
-checkpoint is also from seed 11 and averaged 19.3 waves, with no cap-reaching
-games. Since the best seed was selected using these same development games,
-evaluate the final models on reserved seeds before treating these numbers as
-general performance.
+The retained standard checkpoint is from training seed 11: it averaged 120.37
+waves and reached the cap in 5/30 candidate-evaluation games. The other training
+seeds averaged 84.37 waves (0/30 capped) and 39.93 waves (0/30 capped). The
+retained hard checkpoint is also from seed 11 and averaged 18.90 waves, with no
+cap-reaching games. Checkpoint curves are diagnostics only and did not influence
+candidate or seed selection. The final-seed evaluation results are recorded in
+the README and the separate final-comparison JSON.

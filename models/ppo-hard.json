@@ -1,7 +1,7 @@
 {
-  "requested_decisions": 400000,
-  "actual_decisions": 400384,
-  "maximum_game_ticks": 1200000,
+  "requested_decisions": 500000,
+  "actual_decisions": 500736,
+  "maximum_game_ticks": 1500000,
   "training_seed": 11,
   "difficulty": "hard",
   "game_seeds": "0-999",
@@ -18,5 +18,565 @@
   "wave_cap": 50,
   "max_ticks": 200000,
   "fps": 30,
-  "decision_interval": 3
+  "decision_interval": 3,
+  "learning_curve_seeds": [
+    1030,
+    1031,
+    1032,
+    1033,
+    1034
+  ],
+  "learning_curve_interval": 50000,
+  "learning_curve": [
+    {
+      "decisions": 50000,
+      "games": [
+        {
+          "score": 320,
+          "waves_cleared": 2,
+          "lives_lost": 3,
+          "steps": 683,
+          "moves": 49,
+          "shots": 38,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 400,
+          "waves_cleared": 2,
+          "lives_lost": 3,
+          "steps": 738,
+          "moves": 54,
+          "shots": 41,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 390,
+          "waves_cleared": 2,
+          "lives_lost": 3,
+          "steps": 684,
+          "moves": 50,
+          "shots": 38,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 370,
+          "waves_cleared": 2,
+          "lives_lost": 3,
+          "steps": 935,
+          "moves": 78,
+          "shots": 52,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 670,
+          "waves_cleared": 4,
+          "lives_lost": 3,
+          "steps": 1404,
+          "moves": 115,
+          "shots": 78,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 100000,
+      "games": [
+        {
+          "score": 500,
+          "waves_cleared": 3,
+          "lives_lost": 3,
+          "steps": 1210,
+          "moves": 233,
+          "shots": 68,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 870,
+          "waves_cleared": 5,
+          "lives_lost": 3,
+          "steps": 1875,
+          "moves": 325,
+          "shots": 105,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 1120,
+          "waves_cleared": 6,
+          "lives_lost": 3,
+          "steps": 2289,
+          "moves": 432,
+          "shots": 128,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 1010,
+          "waves_cleared": 5,
+          "lives_lost": 3,
+          "steps": 1840,
+          "moves": 318,
+          "shots": 103,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 1130,
+          "waves_cleared": 6,
+          "lives_lost": 3,
+          "steps": 2310,
+          "moves": 453,
+          "shots": 129,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 150000,
+      "games": [
+        {
+          "score": 1430,
+          "waves_cleared": 8,
+          "lives_lost": 3,
+          "steps": 3243,
+          "moves": 714,
+          "shots": 181,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 2630,
+          "waves_cleared": 14,
+          "lives_lost": 3,
+          "steps": 4521,
+          "moves": 975,
+          "shots": 252,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3120,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 6130,
+          "moves": 1337,
+          "shots": 340,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3180,
+          "waves_cleared": 17,
+          "lives_lost": 3,
+          "steps": 5665,
+          "moves": 1220,
+          "shots": 315,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 1980,
+          "waves_cleared": 10,
+          "lives_lost": 3,
+          "steps": 3531,
+          "moves": 756,
+          "shots": 197,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 200000,
+      "games": [
+        {
+          "score": 3230,
+          "waves_cleared": 17,
+          "lives_lost": 3,
+          "steps": 5817,
+          "moves": 1057,
+          "shots": 323,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3310,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5965,
+          "moves": 1099,
+          "shots": 331,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 2230,
+          "waves_cleared": 12,
+          "lives_lost": 3,
+          "steps": 4452,
+          "moves": 852,
+          "shots": 248,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3240,
+          "waves_cleared": 16,
+          "lives_lost": 3,
+          "steps": 4960,
+          "moves": 1003,
+          "shots": 276,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 3300,
+          "waves_cleared": 17,
+          "lives_lost": 3,
+          "steps": 5637,
+          "moves": 966,
+          "shots": 313,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 250000,
+      "games": [
+        {
+          "score": 3250,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5904,
+          "moves": 868,
+          "shots": 326,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3230,
+          "waves_cleared": 17,
+          "lives_lost": 3,
+          "steps": 5444,
+          "moves": 775,
+          "shots": 302,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3470,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5875,
+          "moves": 764,
+          "shots": 326,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3390,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5845,
+          "moves": 897,
+          "shots": 323,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 3370,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5982,
+          "moves": 788,
+          "shots": 332,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 300000,
+      "games": [
+        {
+          "score": 3410,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5646,
+          "moves": 853,
+          "shots": 310,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3600,
+          "waves_cleared": 19,
+          "lives_lost": 3,
+          "steps": 5667,
+          "moves": 848,
+          "shots": 311,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3140,
+          "waves_cleared": 16,
+          "lives_lost": 3,
+          "steps": 5100,
+          "moves": 689,
+          "shots": 279,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3540,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5779,
+          "moves": 817,
+          "shots": 317,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 1530,
+          "waves_cleared": 8,
+          "lives_lost": 3,
+          "steps": 2478,
+          "moves": 341,
+          "shots": 136,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 350000,
+      "games": [
+        {
+          "score": 3560,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5601,
+          "moves": 864,
+          "shots": 306,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3550,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5595,
+          "moves": 829,
+          "shots": 304,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3570,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5532,
+          "moves": 848,
+          "shots": 302,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3380,
+          "waves_cleared": 17,
+          "lives_lost": 3,
+          "steps": 5290,
+          "moves": 856,
+          "shots": 288,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 3580,
+          "waves_cleared": 20,
+          "lives_lost": 3,
+          "steps": 6127,
+          "moves": 1138,
+          "shots": 334,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 400000,
+      "games": [
+        {
+          "score": 3860,
+          "waves_cleared": 22,
+          "lives_lost": 3,
+          "steps": 7022,
+          "moves": 1206,
+          "shots": 374,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3570,
+          "waves_cleared": 19,
+          "lives_lost": 3,
+          "steps": 6157,
+          "moves": 1094,
+          "shots": 322,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3510,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5711,
+          "moves": 921,
+          "shots": 302,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3550,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5599,
+          "moves": 924,
+          "shots": 296,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 3340,
+          "waves_cleared": 17,
+          "lives_lost": 3,
+          "steps": 5256,
+          "moves": 948,
+          "shots": 281,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 450000,
+      "games": [
+        {
+          "score": 3760,
+          "waves_cleared": 20,
+          "lives_lost": 3,
+          "steps": 6229,
+          "moves": 1173,
+          "shots": 335,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3700,
+          "waves_cleared": 20,
+          "lives_lost": 3,
+          "steps": 6535,
+          "moves": 1265,
+          "shots": 350,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3620,
+          "waves_cleared": 19,
+          "lives_lost": 3,
+          "steps": 6042,
+          "moves": 1136,
+          "shots": 324,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3980,
+          "waves_cleared": 22,
+          "lives_lost": 3,
+          "steps": 7407,
+          "moves": 1451,
+          "shots": 398,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 3750,
+          "waves_cleared": 20,
+          "lives_lost": 3,
+          "steps": 6189,
+          "moves": 1151,
+          "shots": 335,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    },
+    {
+      "decisions": 500000,
+      "games": [
+        {
+          "score": 3530,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5578,
+          "moves": 878,
+          "shots": 306,
+          "ending": "game_over",
+          "seed": 1030
+        },
+        {
+          "score": 3560,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5572,
+          "moves": 1029,
+          "shots": 304,
+          "ending": "game_over",
+          "seed": 1031
+        },
+        {
+          "score": 3440,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5809,
+          "moves": 989,
+          "shots": 315,
+          "ending": "game_over",
+          "seed": 1032
+        },
+        {
+          "score": 3500,
+          "waves_cleared": 18,
+          "lives_lost": 3,
+          "steps": 5560,
+          "moves": 893,
+          "shots": 302,
+          "ending": "game_over",
+          "seed": 1033
+        },
+        {
+          "score": 3610,
+          "waves_cleared": 19,
+          "lives_lost": 3,
+          "steps": 5956,
+          "moves": 948,
+          "shots": 325,
+          "ending": "game_over",
+          "seed": 1034
+        }
+      ]
+    }
+  ]
 }

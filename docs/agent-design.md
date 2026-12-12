@@ -77,7 +77,9 @@ equal weights. The plot normalises each curve by its weight at `h = 2`:
 same factor multiplies every alien's weight.
 
 The ship holds position during a dive, so weighting affects where it moves
-between attacks. Whether weighting improves results still needs to be tested.
+between attacks. The final paired-seed comparison found that it reached the
+200-wave cap in all 100 standard runs; in hard mode it averaged 12.90 waves.
+See the results table in the [README](../README.md#final-comparison-results).
 
 ## Selected parameters
 
@@ -194,3 +196,10 @@ hidden layers of 64 neurons. Initial settings are learning rate 0.0003, discount
 factor 0.995, entropy coefficient 0.01, 1,024 decisions per rollout, batch size
 128 and five optimisation epochs. See the [tuning guide](../tuning/tuning.md#ppo)
 for training limits, candidate settings, seeds and results.
+
+The current tuning workflow requests 500,000 PPO decisions per model. It evaluates
+checkpoints every 50,000 decisions on the fixed development seeds 1030–1034 and
+stores each game's outcome in the tuning JSON. The resulting learning curve is a
+diagnostic only; candidate settings and the retained seed checkpoint are still
+selected using the separate 1000–1029 development evaluations. Final performance
+is measured later on the reserved 2000–2099 seeds.

@@ -2,6 +2,14 @@ import { GameClient } from '/aigf/framework.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
+const screenshotBtn = document.getElementById('screenshot-btn');
+const recordBtn = document.getElementById('record-btn');
+const videoDownload = document.getElementById('download-video');
+const recordingStatus = document.getElementById('recording-status');
+const canRecordCanvas = typeof MediaRecorder !== 'undefined' && typeof canvas.captureStream === 'function';
+let mediaRecorder = null;
+let mediaStream = null;
+let recordingParts = [];
 const playBtn = document.getElementById('play-btn');
 const agentSelect = document.getElementById('agent-select');
 const waveSelect = document.getElementById('wave-select');
@@ -227,6 +235,14 @@ function renderControls() {
             !latestState.game_over &&
             !latestState.cap_reached &&
             latestState.control_mode === null);
+    screenshotBtn.disabled = !latestState;
+    recordBtn.disabled = !canRecordCanvas || (!latestState && !mediaRecorder);
+    const isRecording = mediaRecorder?.state === 'recording';
+    recordBtn.textContent = isRecording ? 'Stop recording' : 'Record video';
+    recordBtn.dataset.recording = String(isRecording);
+    recordingStatus.dataset.recording = String(isRecording);
+    if (isRecording && !recordingStatus.textContent) recordingStatus.textContent = 'Recording';
+    if (!isRecording && recordingStatus.textContent === 'Recording') recordingStatus.textContent = '';
 }
 
 function closeAgentMenu() {
@@ -818,3 +834,108 @@ function draw(state) {
         ctx.fillText(`Wave: ${state.wave}`, canvas.width / 2, canvas.height / 2 + 90);
     }
 }
+
+function captureFilename(extension) {
+    const state = latestState || {};
+    const mode = (state.agent_name || agentSelect.textContent || 'game')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const difficulty = state.difficulty === 'hard' ? 'hard' : 'standard';
+    const seed = state.run_seed ?? 'unseeded';
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    return `space-invaders-${difficulty}-${mode}-seed-${seed}-wave-${state.wave || 1}-${stamp}.${extension}`;
+}
+
+function downloadCapture(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+screenshotBtn.onclick = () => {
+    canvas.toBlob((blob) => {
+        if (!blob) {
+            recordingStatus.textContent = 'Could not create screenshot';
+            return;
+        }
+        downloadCapture(blob, captureFilename('png'));
+        recordingStatus.textContent = 'Screenshot saved';
+    }, 'image/png');
+};
+
+function startRecording() {
+    let mimeType;
+    if (videoDownload.href.startsWith('blob:')) URL.revokeObjectURL(videoDownload.href);
+    videoDownload.hidden = true;
+    try {
+        const supportedTypes = [
+            'video/webm;codecs=vp9',
+            'video/webm;codecs=vp8',
+            'video/webm',
+            'video/mp4',
+        ];
+        mimeType = supportedTypes.find((type) => MediaRecorder.isTypeSupported(type));
+        mediaStream = canvas.captureStream(30);
+        recordingParts = [];
+        mediaRecorder = new MediaRecorder(mediaStream, mimeType ? { mimeType } : undefined);
+    } catch (error) {
+        mediaStream?.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+        recordingStatus.textContent = `Recording unavailable: ${error.message}`;
+        return;
+    }
+    mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size) recordingParts.push(event.data);
+    };
+    mediaRecorder.onerror = () => {
+        recordingStatus.textContent = 'Recording stopped because of a browser error';
+        stopRecording();
+    };
+    mediaRecorder.onstop = () => {
+        const type = mediaRecorder.mimeType || 'video/webm';
+        const extension = type.includes('mp4') ? 'mp4' : 'webm';
+        if (recordingParts.length) {
+            videoDownload.href = URL.createObjectURL(new Blob(recordingParts, { type }));
+            videoDownload.download = captureFilename(extension);
+            videoDownload.hidden = false;
+            recordingStatus.textContent = 'Video ready to download';
+        } else {
+            recordingStatus.textContent = 'No video frames were captured';
+        }
+        mediaStream?.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+        mediaRecorder = null;
+        recordingParts = [];
+        renderControls();
+    };
+    try {
+        mediaRecorder.start(1000);
+    } catch (error) {
+        mediaStream?.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+        mediaRecorder = null;
+        recordingParts = [];
+        recordingStatus.textContent = `Recording unavailable: ${error.message}`;
+        renderControls();
+        return;
+    }
+    recordingStatus.textContent = 'Recording';
+    renderControls();
+}
+
+function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        recordingStatus.textContent = 'Saving video…';
+        mediaRecorder.stop();
+    }
+}
+
+recordBtn.onclick = () => {
+    if (mediaRecorder?.state === 'recording') stopRecording();
+    else startRecording();
+};
