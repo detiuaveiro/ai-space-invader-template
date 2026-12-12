@@ -6,6 +6,17 @@ Build and evaluate an agent for the professor's Space Invaders game.
 The first scripted agent tracks the wave centroid and shoots nearby divers.
 The scripted and PPO agents have been evaluated on the reserved final seed set.
 
+## Group identification
+
+| Student number | Name | E-mail |
+|---|---|---|
+| 137083 | Marco Pais | marco.cruz.pais@ua.pt |
+| 119873 | Carlos Ramos | carlosarmando@ua.pt |
+| 137105 | Diogo Joaquim | diogo.joaquim@ua.pt |
+
+- Group number: to fill in.
+- Topic: Space Invaders agent.
+
 ## Repository structure
 
 ```text
@@ -26,10 +37,6 @@ The scripted and PPO agents have been evaluated on the reserved final seed set.
 ├── .gitignore
 └── .editorconfig
 ```
-
-The reference comes from [detiuaveiro/ai-space-invader-template](https://github.com/detiuaveiro/ai-space-invader-template),
-commit `a3cf53e6f90e857213c857cd2434b7a84a0445c7`. Unused documentation-publishing
-workflow and original ignore rules remain omitted; shared root ignore rules apply.
 
 ## Setup
 
@@ -317,7 +324,7 @@ an alien changes the score, this retroactively changes the formation phase and
 can move the formation by a small amount in one tick. This is a position
 discontinuity, not a slow frame or a change to the round's discrete difficulty.
 
-To reproduce it, start the professor's standard game with a fixed seed, allow
+To reproduce it, is necessary start the professor's standard game with a fixed seed, allow
 the formation to move, and hit an alien. Compare formation positions just before
 and after the score increase; the movement step can include a small extra jump.
 The original professor code is unchanged in this repository. Hard mode removes
@@ -497,19 +504,17 @@ cd professor_interface
 python -m unittest discover -s tests -v
 ```
 
-## Group identification
+## Other Limitations and Future work
 
-| Student number | Name | E-mail |
-|---|---|---|
-| 137083 | Marco Pais | marco.cruz.pais@ua.pt |
-| 119873 | Carlos Ramos | carlosarmando@ua.pt |
-| 137105 | Diogo Joaquim | diogo.joaquim@ua.pt |
+The 200-wave cap limits the conclusions that can be drawn about the weighted-centroid agent in standard mode: reaching the cap in every run does not show how long the agent could continue playing.
 
-- Group number: to fill in.
-- Topic: Space Invaders agent.
-- Topic e-mail to the professor: status to confirm.
+Future work should test agent parameters systematically, varying individual choices and checking whether the best settings differ between standard and hard modes. 
 
-## Remaining work
+Since hard mode changes both game progression and formation movement; evaluating these changes separately would show how each affects the agents and what adaptations they may require. The centroid weighting scheme also has multiple design choices, such as its offset and exponent, which could be varied independently to measure their individual effects. 
+
+A higher wave cap could also help assess performance beyond the current ceiling.
+
+## Remaining work 
 
 The PPO models, tuning curves, final comparison and required figures are now in
 place. Remaining work:
