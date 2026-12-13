@@ -1,0 +1,91 @@
+"""Simulate one Space Invaders episode and report the results."""
+
+import argparse
+import asyncio
+import json
+import logging
+from dataclasses import asdict, dataclass
+
+from agents.base_agent import BaseAgent
+from agents.dummy_agent import DummyAgent
+from server.logic import SpaceInvaders
+
+
+@dataclass
+class EpisodeResult:
+    game_seed: int
+    score: int
+    waves_cleared: int
+    lives_lost: int
+    steps: int
+    stop_reason: str
+
+
+async def run_episode(
+    agent: BaseAgent,
+    game_seed: int,
+    max_steps: int = 3600,
+) -> EpisodeResult:
+    """Simulate one episode with one agent decision per frame."""
+    if max_steps < 1:
+        raise ValueError("max_steps must be at least 1")
+
+    game = SpaceInvaders(seed=game_seed, fps=30)
+    initial_lives = game.lives
+    dt = 1 / game.fps
+    step = 0
+
+    for step in range(1, max_steps + 1):
+        state = game.get_state()
+        agent.current_state = state
+        action = await agent.deliberate()
+
+        if action is not None:
+            if action not in state["valid_actions"]:
+                raise ValueError(f"Invalid action at step {step}: {action}")
+
+            if action["action"] == "move":
+                game.move_player(action["direction"])
+            elif action["action"] == "shoot":
+                game.shoot_laser()
+
+        game.update(dt)
+
+        if game.game_over:
+            break
+
+    return EpisodeResult(
+        game_seed=game_seed,
+        score=game.score,
+        waves_cleared=game.wave - 1,
+        lives_lost=initial_lives - game.lives,
+        steps=step,
+        stop_reason="game_over" if game.game_over else "max_steps",
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Evaluate the dummy agent for one episode.")
+    parser.add_argument("--game-seed", type=int, default=42)
+    parser.add_argument("--agent-seed", type=int, default=7)
+    parser.add_argument("--max-steps", type=int, default=3600)
+    args = parser.parse_args()
+
+    if args.max_steps < 1:
+        parser.error("--max-steps must be at least 1")
+
+    logging.getLogger().setLevel(logging.WARNING)
+
+    agent = DummyAgent(seed=args.agent_seed)
+    result = asyncio.run(run_episode(agent, args.game_seed, args.max_steps))
+
+    print(json.dumps({
+        "agent": "dummy",
+        "agent_seed": args.agent_seed,
+        "max_steps": args.max_steps,
+        **asdict(result),
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()

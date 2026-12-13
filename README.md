@@ -87,7 +87,7 @@ Fill in before submitting.
 | Number | Name | E-mail |
 |---|---|---|
 | 138336 | Rodrigo Bernarda | rodrigo.bernarda@ua.pt|
-| 115776 | Ricardo Fonseca| |
+| 115776 | Ricardo Fonseca | ric.fon@ua.pt |
 
 
 - Group number: G07
