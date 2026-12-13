@@ -7,6 +7,7 @@ from agents.base_agent import BaseAgent
 
 
 def choose_action(state: dict[str, Any]) -> dict[str, str] | None:
+    """Prioritize dodging, shooting, then moving toward the nearest target."""
     if state["game_over"] or not state["aliens"]:
         return None
 
@@ -22,6 +23,7 @@ def choose_action(state: dict[str, Any]) -> dict[str, str] | None:
         threat = min(threats, key=lambda alien: alien["y"])
 
         def distance_after_move(move: dict[str, str]) -> float:
+            """Return the horizontal distance to the threat after moving."""
             step = -1 if move["direction"] == "WEST" else 1
             return abs(player_x + step - threat["x"])
 
