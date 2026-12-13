@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 
 from agents.base_agent import BaseAgent
 from agents.dummy_agent import DummyAgent
+from agents.scripted_agent import ScriptedAgent
 from server.logic import SpaceInvaders
 
 
@@ -26,7 +27,6 @@ async def run_episode(
     game_seed: int,
     max_steps: int = 3600,
 ) -> EpisodeResult:
-    """Simulate one episode with one agent decision per frame."""
     if max_steps < 1:
         raise ValueError("max_steps must be at least 1")
 
@@ -65,7 +65,8 @@ async def run_episode(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate the dummy agent for one episode.")
+    parser = argparse.ArgumentParser(description="Evaluate an agent for one episode.")
+    parser.add_argument("--agent", choices=["dummy", "scripted"], default="dummy")
     parser.add_argument("--game-seed", type=int, default=42)
     parser.add_argument("--agent-seed", type=int, default=7)
     parser.add_argument("--max-steps", type=int, default=3600)
@@ -76,15 +77,17 @@ def main() -> None:
 
     logging.getLogger().setLevel(logging.WARNING)
 
-    agent = DummyAgent(seed=args.agent_seed)
+    agent = DummyAgent(seed=args.agent_seed) if args.agent == "dummy" else ScriptedAgent()
     result = asyncio.run(run_episode(agent, args.game_seed, args.max_steps))
 
-    print(json.dumps({
-        "agent": "dummy",
-        "agent_seed": args.agent_seed,
+    summary = {
+        "agent": args.agent,
         "max_steps": args.max_steps,
         **asdict(result),
-    }, indent=2))
+    }
+    if args.agent == "dummy":
+        summary["agent_seed"] = args.agent_seed
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
