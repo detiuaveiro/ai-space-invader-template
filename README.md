@@ -53,8 +53,11 @@ Options (`python3 -m server.server --help`):
 | `--port`, `-p` | `8765` | Port of the viewer and of the WebSocket (`/ws`) |
 | `--seed`, `-s` | none | Seed of the numpy random generator; without it the seed comes from system entropy |
 | `--fps`, `-f` | `30` | Simulation frames per second |
+| `--speed` | `1` | Playback multiplier for watching agents. Try `--speed 4` for faster games. |
 
 With a seed, every reset replays the same alien dive sequence.
+
+The regression test in `tests/test_episode.py` replays the same actions at the same frames through the offline simulator and the server at 1? and 4?. Live WebSocket timing can change which frame receives an action. Run the test with `python -m unittest tests.test_episode`.
 
 ### 5. Open the Viewer
 Open your web browser and navigate to:

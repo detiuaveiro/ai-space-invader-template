@@ -1,7 +1,10 @@
 """Choose actions using a weighted sum of four game features."""
 
+import argparse
 import asyncio
+import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from agents.base_agent import BaseAgent
@@ -13,6 +16,10 @@ class Weights:
     shoot_opportunity: float = 2.0
     alignment: float = 1.0
     movement_cost: float = 0.35
+
+
+def load_weights(path: Path) -> Weights:
+    return Weights(**json.loads(path.read_text(encoding="utf-8")))
 
 
 class WeightedAgent(BaseAgent):
@@ -69,5 +76,13 @@ class WeightedAgent(BaseAgent):
         return max([None, *state["valid_actions"]], key=score)
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run the weighted Space Invaders agent.")
+    parser.add_argument("--weights", type=Path, help="JSON file containing the action weights.")
+    args = parser.parse_args()
+    weights = load_weights(args.weights) if args.weights else Weights()
+    asyncio.run(WeightedAgent(weights).run())
+
+
 if __name__ == "__main__":
-    asyncio.run(WeightedAgent().run())
+    main()

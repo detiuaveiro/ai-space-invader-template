@@ -5,11 +5,12 @@ import asyncio
 import json
 import logging
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from agents.base_agent import BaseAgent
 from agents.dummy_agent import DummyAgent
 from agents.scripted_agent import ScriptedAgent
-from agents.weighted_agent import WeightedAgent
+from agents.weighted_agent import WeightedAgent, load_weights
 from server.logic import SpaceInvaders
 
 
@@ -72,10 +73,14 @@ def main() -> None:
     parser.add_argument("--game-seed", type=int, default=42)
     parser.add_argument("--agent-seed", type=int, default=7)
     parser.add_argument("--max-steps", type=int, default=3600)
+    parser.add_argument("--weights", type=Path, help="JSON weights for the weighted agent.")
     args = parser.parse_args()
 
     if args.max_steps < 1:
         parser.error("--max-steps must be at least 1")
+
+    if args.weights and args.agent != "weighted":
+        parser.error("--weights requires --agent weighted")
 
     logging.getLogger().setLevel(logging.WARNING)
 
@@ -84,7 +89,7 @@ def main() -> None:
     elif args.agent == "scripted":
         agent = ScriptedAgent()
     else:
-        agent = WeightedAgent()
+        agent = WeightedAgent(load_weights(args.weights)) if args.weights else WeightedAgent()
     result = asyncio.run(run_episode(agent, args.game_seed, args.max_steps))
 
     summary = {

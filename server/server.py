@@ -28,14 +28,17 @@ class SpaceInvadersGameServer(interface.GameInterface):
     Space Invaders game server implementation using the AI Game Framework.
     """
 
-    def __init__(self, seed: int | None = None, fps: int = DEFAULT_FPS) -> None:
+    def __init__(self, seed: int | None = None, fps: int = DEFAULT_FPS, *, speed: int = 1) -> None:
         """Creates the server.
 
         Args:
             seed: Seed of the game random generator; ``None`` uses system entropy.
             fps: Simulation frames per second.
         """
-        super().__init__(is_real_time=True, fps=fps, static_dirs=[str(VIEWER_DIR)])
+        if speed < 1:
+            raise ValueError("speed must be at least 1")
+        super().__init__(is_real_time=True, fps=fps * speed, static_dirs=[str(VIEWER_DIR)])
+        self.speed = speed
         self.game = logic.SpaceInvaders(fps=fps, seed=seed)
         self.player_id: int | None = None
 
@@ -88,7 +91,7 @@ class SpaceInvadersGameServer(interface.GameInterface):
 
     async def tick(self, dt: float) -> None:
         if self.state == interface.GameState.RUNNING and self.player_id is not None:
-            self.game.update(dt)
+            self.game.update(dt if self.speed == 1 else 1 / self.game.fps)
             if self.game.game_over:
                 log.info("Game Over!")
                 self.state = interface.GameState.LOBBY
@@ -118,7 +121,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--port", "-p", type=int, default=DEFAULT_PORT, help="Port to run on")
     parser.add_argument("--seed", "-s", type=int, default=None, help="Random seed (default: system random)")
     parser.add_argument("--fps", "-f", type=int, default=DEFAULT_FPS, help="Simulation frames per second")
-    return parser.parse_args(argv)
+    parser.add_argument("--speed", type=int, default=1, help="Playback multiplier (default: 1)")
+    args = parser.parse_args(argv)
+    if args.speed < 1:
+        parser.error("--speed must be at least 1")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -131,7 +138,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         log.info("No seed given: using system random.")
     else:
         log.info(f"Using seed {args.seed}.")
-    run_app(SpaceInvadersGameServer(seed=args.seed, fps=args.fps), host=args.host, port=args.port)
+    server = SpaceInvadersGameServer(seed=args.seed, fps=args.fps, speed=args.speed)
+    run_app(server, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":
