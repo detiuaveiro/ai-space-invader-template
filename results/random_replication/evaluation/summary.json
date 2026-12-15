@@ -1,0 +1,145 @@
+{
+  "game_seeds": [
+    2400,
+    2401,
+    2402,
+    2403,
+    2404,
+    2405,
+    2406,
+    2407,
+    2408,
+    2409,
+    2410,
+    2411,
+    2412,
+    2413,
+    2414,
+    2415,
+    2416,
+    2417,
+    2418,
+    2419,
+    2420,
+    2421,
+    2422,
+    2423,
+    2424,
+    2425,
+    2426,
+    2427,
+    2428,
+    2429
+  ],
+  "replication_search_seeds": [
+    37,
+    47,
+    57,
+    67,
+    77,
+    87,
+    97
+  ],
+  "original_search_seeds": [
+    7,
+    17,
+    27
+  ],
+  "bootstrap_seed": 2026,
+  "bootstrap_samples": 10000,
+  "primary_replication_survival": {
+    "mean_difference_minutes": 9.466169312169312,
+    "ci95": [
+      -7.988703306878306,
+      28.502191997354494
+    ]
+  },
+  "all_runs_mean_survival_difference_minutes": 15.633548148148147,
+  "replication_mean_score_difference_at_two_minutes": 4.761904761904762,
+  "mean_differences_by_search_seed": {
+    "7": {
+      "survival_minutes": 5.321092592592592,
+      "score_at_two_minutes": 65.66666666666667
+    },
+    "17": {
+      "survival_minutes": 33.48357407407408,
+      "score_at_two_minutes": 72.33333333333333
+    },
+    "27": {
+      "survival_minutes": 51.26762962962963,
+      "score_at_two_minutes": -20.333333333333332
+    },
+    "37": {
+      "survival_minutes": -12.350055555555555,
+      "score_at_two_minutes": -44.0
+    },
+    "47": {
+      "survival_minutes": 54.827481481481485,
+      "score_at_two_minutes": 3.6666666666666665
+    },
+    "57": {
+      "survival_minutes": 0.0,
+      "score_at_two_minutes": 0.0
+    },
+    "67": {
+      "survival_minutes": 34.194611111111115,
+      "score_at_two_minutes": 47.0
+    },
+    "77": {
+      "survival_minutes": -3.246907407407407,
+      "score_at_two_minutes": 68.66666666666667
+    },
+    "87": {
+      "survival_minutes": -21.919129629629627,
+      "score_at_two_minutes": -12.0
+    },
+    "97": {
+      "survival_minutes": 14.757185185185186,
+      "score_at_two_minutes": -30.0
+    }
+  },
+  "training_and_validation_frames_new_runs": {
+    "short": 17570416,
+    "long": 80474568
+  },
+  "replication": {
+    "manual": {
+      "games": 30,
+      "mean_survival_minutes": 53.83561111111111,
+      "reached_limit": 23,
+      "mean_score_at_two_minutes": 2327
+    },
+    "short": {
+      "games": 210,
+      "mean_survival_minutes": 41.450650793650794,
+      "reached_limit": 99,
+      "mean_score_at_two_minutes": 2367.1428571428573
+    },
+    "long": {
+      "games": 210,
+      "mean_survival_minutes": 50.9168201058201,
+      "reached_limit": 127,
+      "mean_score_at_two_minutes": 2371.904761904762
+    }
+  },
+  "all_runs": {
+    "manual": {
+      "games": 30,
+      "mean_survival_minutes": 53.83561111111111,
+      "reached_limit": 23,
+      "mean_score_at_two_minutes": 2327
+    },
+    "short": {
+      "games": 300,
+      "mean_survival_minutes": 36.06694259259259,
+      "reached_limit": 114,
+      "mean_score_at_two_minutes": 2367.8
+    },
+    "long": {
+      "games": 300,
+      "mean_survival_minutes": 51.70049074074074,
+      "reached_limit": 187,
+      "mean_score_at_two_minutes": 2382.9
+    }
+  }
+}

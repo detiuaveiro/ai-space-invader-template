@@ -1,0 +1,174 @@
+{
+  "game_seeds": [
+    2300,
+    2301,
+    2302,
+    2303,
+    2304,
+    2305,
+    2306,
+    2307,
+    2308,
+    2309,
+    2310,
+    2311,
+    2312,
+    2313,
+    2314,
+    2315,
+    2316,
+    2317,
+    2318,
+    2319,
+    2320,
+    2321,
+    2322,
+    2323,
+    2324,
+    2325,
+    2326,
+    2327,
+    2328,
+    2329
+  ],
+  "search_seeds": [
+    7,
+    17,
+    27
+  ],
+  "max_steps": 108000,
+  "fps": 30,
+  "bootstrap_seed": 2026,
+  "bootstrap_samples": 10000,
+  "policies": {
+    "manual": {
+      "games": 30,
+      "restricted_mean_survival_minutes": 54.737796296296295,
+      "reached_limit": 23,
+      "restricted_mean_first_loss_minutes": 24.318,
+      "no_life_lost_at_limit": 5
+    },
+    "random": {
+      "games": 90,
+      "restricted_mean_survival_minutes": 24.137746913580248,
+      "reached_limit": 19,
+      "restricted_mean_first_loss_minutes": 11.745981481481481,
+      "no_life_lost_at_limit": 7
+    },
+    "local": {
+      "games": 90,
+      "restricted_mean_survival_minutes": 34.52275308641976,
+      "reached_limit": 23,
+      "restricted_mean_first_loss_minutes": 13.247401234567901,
+      "no_life_lost_at_limit": 5
+    },
+    "de": {
+      "games": 90,
+      "restricted_mean_survival_minutes": 45.607629629629635,
+      "reached_limit": 46,
+      "restricted_mean_first_loss_minutes": 26.39911111111111,
+      "no_life_lost_at_limit": 23
+    },
+    "random_long": {
+      "games": 90,
+      "restricted_mean_survival_minutes": 54.076783950617276,
+      "reached_limit": 54,
+      "restricted_mean_first_loss_minutes": 28.472956790123458,
+      "no_life_lost_at_limit": 18
+    },
+    "local_long": {
+      "games": 90,
+      "restricted_mean_survival_minutes": 44.552598765432094,
+      "reached_limit": 39,
+      "restricted_mean_first_loss_minutes": 23.051925925925925,
+      "no_life_lost_at_limit": 11
+    },
+    "de_long": {
+      "games": 90,
+      "restricted_mean_survival_minutes": 54.79012345679011,
+      "reached_limit": 68,
+      "restricted_mean_first_loss_minutes": 24.804555555555552,
+      "no_life_lost_at_limit": 12
+    }
+  },
+  "paired_survival_differences": [
+    {
+      "policy": "random_long",
+      "reference": "random",
+      "mean_difference_minutes": 29.939037037037043,
+      "ci95": [
+        27.519758641975308,
+        32.22925324074073
+      ],
+      "ci95_bonferroni": [
+        26.643755941358027,
+        32.95701311728395
+      ]
+    },
+    {
+      "policy": "random_long",
+      "reference": "manual",
+      "mean_difference_minutes": -0.6610123456790116,
+      "ci95": [
+        -5.120261265432099,
+        4.662477314814814
+      ],
+      "ci95_bonferroni": [
+        -6.471547067901233,
+        6.883239814814808
+      ]
+    },
+    {
+      "policy": "local_long",
+      "reference": "local",
+      "mean_difference_minutes": 10.029845679012343,
+      "ci95": [
+        5.756651543209875,
+        14.305014660493823
+      ],
+      "ci95_bonferroni": [
+        4.354160570987654,
+        15.782803858024687
+      ]
+    },
+    {
+      "policy": "local_long",
+      "reference": "manual",
+      "mean_difference_minutes": -10.1851975308642,
+      "ci95": [
+        -15.326382407407408,
+        -4.085251543209882
+      ],
+      "ci95_bonferroni": [
+        -16.850468055555556,
+        -1.6083751543209919
+      ]
+    },
+    {
+      "policy": "de_long",
+      "reference": "de",
+      "mean_difference_minutes": 9.182493827160492,
+      "ci95": [
+        5.77965987654321,
+        12.77057361111111
+      ],
+      "ci95_bonferroni": [
+        4.650517052469136,
+        14.061701080246907
+      ]
+    },
+    {
+      "policy": "de_long",
+      "reference": "manual",
+      "mean_difference_minutes": 0.05232716049382707,
+      "ci95": [
+        -5.0258054012345665,
+        5.901420524691356
+      ],
+      "ci95_bonferroni": [
+        -6.530060725308641,
+        8.163884876543209
+      ]
+    }
+  ]
+}
