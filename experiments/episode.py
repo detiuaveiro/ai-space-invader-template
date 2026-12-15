@@ -22,6 +22,7 @@ class EpisodeResult:
     lives_lost: int
     steps: int
     stop_reason: str
+    first_life_lost_step: int | None = None
 
 
 async def run_episode(
@@ -36,7 +37,7 @@ async def run_episode(
     game = SpaceInvaders(seed=game_seed, fps=30)
     initial_lives = game.lives
     dt = 1 / game.fps
-    step = 0
+    first_life_lost_step = None
 
     for step in range(1, max_steps + 1):
         state = game.get_state()
@@ -53,6 +54,8 @@ async def run_episode(
                 game.shoot_laser()
 
         game.update(dt)
+        if first_life_lost_step is None and game.lives < initial_lives:
+            first_life_lost_step = step
 
         if game.game_over:
             break
@@ -64,6 +67,7 @@ async def run_episode(
         lives_lost=initial_lives - game.lives,
         steps=step,
         stop_reason="game_over" if game.game_over else "max_steps",
+        first_life_lost_step=first_life_lost_step,
     )
 
 
