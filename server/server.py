@@ -4,12 +4,17 @@ __email__ = "mario.antunes@ua.pt"
 __status__ = "Development"
 
 import argparse
+import asyncio
 import logging
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
+import websockets
 from aigf import interface
+from aigf.main import handler, process_request
+from aigf.manager import ConnectionManager
 
 from . import logic
 
@@ -21,6 +26,7 @@ VIEWER_DIR = Path(__file__).resolve().parent / "viewer"
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8765
 DEFAULT_FPS = 30
+VIEWER_SPEEDS = (1, 2, 4, 8)
 
 
 class SpaceInvadersGameServer(interface.GameInterface):
@@ -75,6 +81,13 @@ class SpaceInvadersGameServer(interface.GameInterface):
 
     async def process_action(self, player_id: int, action: dict[str, Any]) -> None:
         log.debug(f"Processing action from {player_id}: {action}")
+
+        if player_id == 0 and action.get("action") == "set_speed":
+            speed = action.get("speed")
+            if type(speed) is int and speed in VIEWER_SPEEDS:
+                self.speed = speed
+                self.fps = self.game.fps * speed
+            return
         
         # System/Frontend commands (like start_sim, stop_sim, reset_sim)
         # are handled natively by the new framework scaffolding.
@@ -99,6 +112,8 @@ class SpaceInvadersGameServer(interface.GameInterface):
     def get_state(self) -> dict[str, Any]:
         state = self.game.get_state()
         state["player_id"] = self.player_id
+        state["speed"] = self.speed
+        state["elapsed_seconds"] = self.game.time_elapsed
         return state
 
     def get_setup_payload(self) -> dict[str, Any]:
@@ -106,6 +121,24 @@ class SpaceInvadersGameServer(interface.GameInterface):
             "width": self.game.width,
             "height": self.game.height
         }
+
+async def serve_game(server: SpaceInvadersGameServer, host: str, port: int) -> None:
+    manager = ConnectionManager(server)
+    handle_client = partial(handler, game_instance=server, manager=manager)
+    serve_http = partial(process_request, game_instance=server)
+    clock = asyncio.get_running_loop()
+
+    async with websockets.serve(handle_client, host, port, process_request=serve_http):
+        log.info("Serving Space Invaders on %s:%s", host, port)
+        while True:
+            started = clock.time()
+            interval = 1 / server.fps
+            if server.state == interface.GameState.RUNNING:
+                await server.tick(interval)
+                await manager.broadcast_all()
+
+            await asyncio.sleep(max(0.0, interval - (clock.time() - started)))
+
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parses the command line.
@@ -131,15 +164,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> None:
     """Runs the game server and its web viewer until interrupted."""
     args = parse_args(argv)
-    # Imported here so that importing this module never starts the framework app.
-    from aigf.main import run_app
-
     if args.seed is None:
         log.info("No seed given: using system random.")
     else:
         log.info(f"Using seed {args.seed}.")
     server = SpaceInvadersGameServer(seed=args.seed, fps=args.fps, speed=args.speed)
-    run_app(server, host=args.host, port=args.port)
+    try:
+        asyncio.run(serve_game(server, args.host, args.port))
+    except KeyboardInterrupt:
+        log.info("Server terminated by user.")
 
 
 if __name__ == "__main__":

@@ -44,3 +44,21 @@ class TestEpisodeParity(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(server.game.wave - 1, result.waves_cleared)
                     self.assertEqual(initial_lives - server.game.lives, result.lives_lost)
                     self.assertEqual(server.game.game_over, result.stop_reason == "game_over")
+
+    async def test_viewer_speed_preserves_the_physics_step(self) -> None:
+        server = SpaceInvadersGameServer(seed=42)
+        await server.on_player_connect(1)
+
+        for speed in (4, 8, 2, 1):
+            await server.process_action(0, {"action": "set_speed", "speed": speed})
+            self.assertEqual(server.get_state()["speed"], speed)
+            self.assertEqual(server.fps, 30 * speed)
+            await server.tick(1 / server.fps)
+
+        self.assertAlmostEqual(server.get_state()["elapsed_seconds"], 4 / 30)
+        await server.process_action(1, {"action": "set_speed", "speed": 8})
+        await server.process_action(0, {"action": "set_speed", "speed": 99})
+        self.assertEqual(server.speed, 1)
+
+        await server.on_reset_sim()
+        self.assertEqual(server.get_state()["elapsed_seconds"], 0)

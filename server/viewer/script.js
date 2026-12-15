@@ -6,9 +6,16 @@ const scoreEl = document.getElementById('score');
 const livesEl = document.getElementById('lives');
 const waveEl = document.getElementById('wave');
 const highScoreEl = document.getElementById('high_score');
+const elapsedEl = document.getElementById('elapsed');
 const statusEl = document.getElementById('status');
 const startBtn = document.getElementById('start-btn');
 const resetBtn = document.getElementById('reset-btn');
+
+const speedBtn = document.getElementById('speed-btn');
+const speedValue = document.getElementById('speed-value');
+const speeds = [1, 2, 4, 8];
+let latestState;
+let renderPending = false;
 
 const TILE_SIZE = 40;
 let width = 11;
@@ -38,7 +45,7 @@ const NORD = {
 canvas.width = width * TILE_SIZE;
 canvas.height = height * TILE_SIZE;
 
-const client = new GameClient(8765);
+const client = new GameClient();
 
 client.onSetup = (data) => {
     width = data.width;
@@ -48,20 +55,40 @@ client.onSetup = (data) => {
 };
 
 client.onUpdate = (data) => {
+    latestState = data;
+    if (!renderPending) {
+        renderPending = true;
+        requestAnimationFrame(render);
+    }
+};
+
+function render() {
+    renderPending = false;
+    const data = latestState;
+    speedValue.textContent = data.speed + '\u00d7';
+    speedBtn.disabled = false;
     scoreEl.innerText = data.score;
     livesEl.innerText = data.lives;
     waveEl.innerText = data.wave;
     highScoreEl.innerText = data.high_score;
+    const seconds = Math.floor(data.elapsed_seconds);
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+    elapsedEl.textContent = minutes + ':' + String(seconds % 60).padStart(2, '0');
     
     const state = data._framework.state;
-    statusEl.innerText = state;
+    statusEl.innerText = data.game_over ? 'Game over' : state;
     statusEl.className = 'badge ' + (state === 'RUNNING' ? 'badge-running' : 'badge-lobby');
     
     draw(data);
-};
+}
 
 startBtn.onclick = () => client.sendCommand('START');
 resetBtn.onclick = () => client.sendCommand('RESET');
+
+speedBtn.onclick = () => {
+    const nextSpeed = speeds.find(speed => speed > latestState.speed) ?? speeds[0];
+    client.sendAction({ action: 'set_speed', speed: nextSpeed });
+};
 
 function draw(state) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
