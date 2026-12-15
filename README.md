@@ -57,7 +57,7 @@ Options (`python3 -m server.server --help`):
 
 With a seed, every reset replays the same alien dive sequence.
 
-The regression test in `tests/test_episode.py` replays the same actions at the same frames through the offline simulator and the server at 1? and 4?. Live WebSocket timing can change which frame receives an action. Run the test with `python -m unittest tests.test_episode`.
+The regression test in `tests/test_episode.py` replays the same actions at the same frames through the offline simulator and the server at 1x and 4x. Live WebSocket timing can change which frame receives an action. Run the test with `python -m unittest tests.test_episode`.
 
 ### 5. Open the Viewer
 Open your web browser and navigate to:
