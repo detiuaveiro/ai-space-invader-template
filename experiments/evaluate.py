@@ -20,7 +20,8 @@ from experiments.episode import run_episode
 
 
 TEST_SEEDS = tuple(range(2100, 2130))
-SURVIVAL_SEEDS = TEST_SEEDS[:3]
+LONG_TEST_SEED_START = 2200
+SURVIVAL_SEED_COUNT = 3
 SEARCH_SEEDS = (7, 17, 27)
 METHODS = ("random", "local", "de")
 TEST_STEPS = 3600
@@ -38,12 +39,16 @@ class Policy:
     weights: Weights | None = None
 
 
-def load_policies(training_dir: Path) -> list[Policy]:
+def load_policies(training_dir: Path, long_training_dir: Path | None = None) -> list[Policy]:
     policies = [Policy("dummy"), Policy("scripted"), Policy("manual")]
-    for method in METHODS:
-        for seed in SEARCH_SEEDS:
-            path = training_dir / method / str(seed) / "weights.json"
-            policies.append(Policy(method, seed, load_weights(path)))
+    cohorts = [(training_dir, "")]
+    if long_training_dir is not None:
+        cohorts.append((long_training_dir, "_long"))
+    for directory, suffix in cohorts:
+        for method in METHODS:
+            for seed in SEARCH_SEEDS:
+                path = directory / method / str(seed) / "weights.json"
+                policies.append(Policy(method + suffix, seed, load_weights(path)))
     return policies
 
 
@@ -63,6 +68,7 @@ def run_trial(task: tuple[Policy, int, int]) -> dict[str, Any]:
         "agent_seed": DUMMY_SEED if policy.name == "dummy" else None,
         "max_steps": max_steps,
         **asdict(result),
+        "life_lost_steps": ";".join(str(step) for step in result.life_lost_steps),
     }
 
 
@@ -102,34 +108,44 @@ def summarize_test(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     rng = np.random.default_rng(BOOTSTRAP_SEED)
     indices = rng.integers(len(seeds), size=(BOOTSTRAP_SAMPLES, len(seeds)))
-    comparisons = [(method, "manual") for method in METHODS] + [("local", "random"), ("de", "random")]
+    if all(f"{method}_long" in policies for method in METHODS):
+        comparisons = [(f"{method}_long", reference) for method in METHODS for reference in ("manual", method)]
+    else:
+        comparisons = [(method, "manual") for method in METHODS] + [("local", "random"), ("de", "random")]
     paired = []
+    adjusted_tail = 0.025 / len(comparisons)
     for name, reference in comparisons:
         delta = scores_by_seed[name] - scores_by_seed[reference]
         bootstrap_means = delta[indices].mean(axis=1)
         low, high = np.quantile(bootstrap_means, (0.025, 0.975))
+        adjusted = np.quantile(bootstrap_means, (adjusted_tail, 1 - adjusted_tail))
         paired.append({
             "policy": name,
             "reference": reference,
             "mean_difference": float(delta.mean()),
             "ci95": [float(low), float(high)],
+            "ci95_bonferroni": adjusted.tolist(),
             "higher_seeds": int(np.count_nonzero(delta > 0)),
             "tied_seeds": int(np.count_nonzero(delta == 0)),
             "lower_seeds": int(np.count_nonzero(delta < 0)),
         })
 
-    run_means = {
+    run_scores = {
         method: {
-            str(seed): mean(row["score"] for row in rows if row["policy"] == method and row["search_seed"] == seed)
+            str(seed): [row["score"] for row in rows if row["policy"] == method and row["search_seed"] == seed]
             for seed in SEARCH_SEEDS
         }
-        for method in METHODS
+        for method in policies
+        if any(row["policy"] == method and row["search_seed"] is not None for row in rows)
     }
+    run_means = {method: {seed: mean(scores) for seed, scores in runs.items()} for method, runs in run_scores.items()}
+    run_std = {method: {seed: stdev(scores) for seed, scores in runs.items()} for method, runs in run_scores.items()}
     return {
         "game_seeds": seeds,
         "max_steps": TEST_STEPS,
         "policies": summaries,
         "mean_score_by_search_run": run_means,
+        "std_score_by_search_run": run_std,
         "bootstrap_seed": BOOTSTRAP_SEED,
         "bootstrap_samples": BOOTSTRAP_SAMPLES,
         "paired_score_differences": paired,
@@ -150,7 +166,8 @@ def summarize_survival(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "latest_first_life_loss": max(first_losses, default=None),
             "game_overs": sum(row["stop_reason"] == "game_over" for row in games),
         }
-    return {"game_seeds": list(SURVIVAL_SEEDS), "max_steps": SURVIVAL_STEPS, "policies": policies}
+    seeds = sorted({row["game_seed"] for row in rows})
+    return {"game_seeds": seeds, "max_steps": SURVIVAL_STEPS, "policies": policies}
 
 
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -160,25 +177,62 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
+def read_test_csv(path: Path) -> list[dict[str, Any]]:
+    with path.open(newline="", encoding="utf-8") as file:
+        return [
+            {
+                **row,
+                **{metric: int(row[metric]) for metric in METRICS},
+                "game_seed": int(row["game_seed"]),
+                "search_seed": int(row["search_seed"]) if row["search_seed"] else None,
+            }
+            for row in csv.DictReader(file)
+        ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate agents on the reserved game seeds.")
     parser.add_argument("--training-dir", type=Path, default=Path("results/training"))
-    parser.add_argument("--output-dir", type=Path, default=Path("results/evaluation"))
+    parser.add_argument("--long-training-dir", type=Path, help="Include weights from the long training runs.")
+    parser.add_argument("--test-seed-start", type=int, help="First of the 30 consecutive test seeds.")
+    parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--survival-only", action="store_true", help="Reuse test.csv and replay only the long games.")
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be at least 1")
 
-    policies = load_policies(args.training_dir)
-    test = run_phase("test", policies, TEST_SEEDS, TEST_STEPS, args.workers)
-    survival = run_phase("survival", policies, SURVIVAL_SEEDS, SURVIVAL_STEPS, args.workers)
+    seed_start = args.test_seed_start
+    if seed_start is None:
+        seed_start = LONG_TEST_SEED_START if args.long_training_dir else TEST_SEEDS[0]
+    if seed_start < 0:
+        parser.error("--test-seed-start must be nonnegative")
+    test_seeds = tuple(range(seed_start, seed_start + len(TEST_SEEDS)))
+    output_dir = args.output_dir
+    if output_dir is None:
+        output_dir = Path("results/evaluation_long" if args.long_training_dir else "results/evaluation")
+
+    policies = load_policies(args.training_dir, args.long_training_dir)
+    test_path = output_dir / "test.csv"
+    if args.survival_only:
+        if not test_path.is_file():
+            parser.error("--survival-only requires an existing test.csv in --output-dir")
+        test = read_test_csv(test_path)
+        expected = {(policy.name, policy.search_seed, seed) for policy in policies for seed in test_seeds}
+        actual = {(row["policy"], row["search_seed"], row["game_seed"]) for row in test}
+        if actual != expected or len(test) != len(expected):
+            parser.error("test.csv does not match the requested agents and seeds")
+    else:
+        test = run_phase("test", policies, test_seeds, TEST_STEPS, args.workers)
+    survival = run_phase("survival", policies, test_seeds[:SURVIVAL_SEED_COUNT], SURVIVAL_STEPS, args.workers)
     summary = summarize_test(test)
     summary["survival"] = summarize_survival(survival)
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    write_csv(args.output_dir / "test.csv", test)
-    write_csv(args.output_dir / "survival.csv", survival)
-    (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if not args.survival_only:
+        write_csv(test_path, test)
+    write_csv(output_dir / "survival.csv", survival)
+    (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
