@@ -1,8 +1,11 @@
 """Create lightweight, dependency-free SVG figures for the assignment report."""
 
+import base64
 import html
 import math
 from pathlib import Path
+
+FONT_PATH = Path(__file__).resolve().parents[1] / 'custom_interface/viewer/source-sans-3-400.ttf'
 
 BACKGROUND = '#080808'
 PANEL = '#181818'
@@ -26,10 +29,12 @@ AGENT_LABELS = {
 
 def start_svg(title, description, width, height):
     """Return a self-contained SVG canvas with the report theme applied."""
+    font_data = base64.b64encode(FONT_PATH.read_bytes()).decode('ascii')
     return [
         f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{html.escape(description)}" '
         f'viewBox="0 0 {width} {height}" width="{width}" height="{height}">',
-        '<style>text{font-family:"Source Sans 3","Avenir Next",Arial,sans-serif} '
+        f'<style>@font-face{{font-family:Source Sans 3;src:url(data:font/ttf;base64,{font_data}) format("truetype");}}'
+        'text{font-family:"Source Sans 3","Avenir Next",Arial,sans-serif} '
         '.title{font-size:26px;font-weight:600;fill:#F5F5F5} '
         '.subtitle{font-size:14px;fill:#ABABAB} .label{font-size:14px;fill:#F5F5F5} '
         '.small{font-size:12px;fill:#ABABAB} .axis{stroke:#383838;stroke-width:1} '
@@ -77,7 +82,7 @@ def generate_agent_diagram(path):
         'Agent and game pipeline',
         'Game state is observed by four alternative agents. Each selects an action for the shared game rules.',
         1160,
-        410,
+        380,
     )
     parts.extend([text(48, 48, 'Agent and game pipeline', size=26, weight=600),
                   text(48, 74, 'All agents receive the same game state and act through the same rules.', klass='subtitle')])
@@ -111,12 +116,14 @@ def _quantile(values, fraction):
 
 
 def _fmt(value, metric):
+    if metric == 'lives_lost' and not math.isclose(value, round(value), abs_tol=1e-9):
+        return f'{value:.1f}'
     return f'{value:.0f}' if metric in ('score', 'waves_cleared', 'lives_lost') else str(value)
 
 
 def create_comparison_figure(report, path):
     """Plot individual final-seed results, IQR, median and mean for each agent."""
-    width, height = 1320, 960
+    width, height = 1320, 932
     parts = start_svg('Final agent comparison', 'Per-seed score, waves and lives lost for all agents and both difficulties.', width, height)
     parts.extend([text(42, 44, 'Final agent comparison', size=26, weight=600),
                   text(42, 69, 'Each dot is one game seed; boxes show the interquartile range and the diamond marks the mean.', klass='subtitle')])
@@ -178,93 +185,72 @@ def create_comparison_figure(report, path):
     return write_svg(path, parts)
 
 
-def create_outcome_figure(report, path):
-    """Show how many runs were defeated, capped, or stopped at the tick limit."""
-    width, height = 1120, 500
-    parts = start_svg('Run endings by agent', 'Stacked run counts by outcome for all agents in standard and hard modes.', width, height)
-    parts.extend([text(42, 44, 'Run endings by agent', size=26, weight=600),
-                  text(42, 70, 'A cap hit is reported separately from a defeat or tick-limit stop.', klass='subtitle')])
-    endings = [('game_over', 'Defeat', RED), ('wave_cap', 'Wave cap', GREEN), ('step_limit', 'Tick limit', GOLD)]
-    for mode_index, difficulty in enumerate(report['metadata']['difficulties']):
-        panel_x = 42 + mode_index * 535
-        parts.append(text(panel_x, 112, difficulty.title() + ' mode', size=17, color=BLUE, weight=600))
-        bar_x, bar_width = panel_x + 120, 330
-        row_y = 150
-        seeds_count = max(1, len(report['metadata']['game_seeds']))
-        for agent_index, agent in enumerate(report['metadata']['agents']):
-            y = row_y + agent_index * 70
-            counts = report['summaries'][difficulty][agent]
-            values = [counts['game_over'], counts['capped'], counts['step_limit']]
-            parts.append(text(panel_x, y + 21, AGENT_LABELS[agent], size=13, color=AGENT_COLORS[agent]))
-            offset = 0
-            for (ending, _, color), count in zip(endings, values):
-                segment_width = bar_width * count / seeds_count
-                if segment_width:
-                    parts.append(f'<rect x="{bar_x+offset:.1f}" y="{y}" width="{segment_width:.1f}" height="30" fill="{color}" rx="4"/>')
-                offset += segment_width
-            parts.append(text(bar_x + bar_width + 12, y + 20, f'{values[0]} / {values[1]} / {values[2]}', size=12, color=TEXT))
-        parts.append(text(bar_x, 444, 'Counts shown at right: defeat / cap / tick limit', size=12, color=MUTED))
-    legend_y = 480
-    for index, (_, label, color) in enumerate(endings):
-        x = 340 + index * 160
-        parts.append(f'<rect x="{x}" y="{legend_y-13}" width="12" height="12" rx="3" fill="{color}"/>')
-        parts.append(text(x + 20, legend_y - 2, label, size=12, color=TEXT))
-    return write_svg(path, parts)
-
-
 def create_behavior_figure(report, path):
-    """Plot ship, alien-centroid and diver positions from one saved game trace."""
+    """Show ship and target positions, with diving periods highlighted."""
     trace_data = report.get('behavior_trace', {}).get('standard_weighted_centroid', {})
-    trace = trace_data.get('games', [])
+    trace = [row for row in trace_data.get('games', []) if row['tick'] <= 400]
     seed = trace_data.get('seed', 'unknown')
-    width, height = 1120, 560
-    parts = start_svg('Weighted-centroid game behaviour', 'Ship position, weighted and unweighted alien centroids, and diver locations during one seeded game.', width, height)
-    parts.extend([text(42, 44, 'Game behaviour: weighted centroid agent', size=26, weight=600),
-                  text(42, 70, f'Standard mode · first 1,800 simulation ticks · final seed {seed}', klass='subtitle')])
+    width, height = 1120, 575
+    parts = start_svg(
+        'Weighted-centroid game behaviour',
+        'Ship and target horizontal positions over time; shaded areas show when aliens are diving.',
+        width,
+        height,
+    )
+    parts.extend([
+        text(42, 44, 'How the weighted agent moves', size=26, weight=600),
+        text(42, 70, f'Standard mode · first 400 ticks · seed {seed}', klass='subtitle'),
+    ])
     if not trace:
         parts.append(text(60, 150, 'No behaviour trace was saved in the evaluation results.', color=RED))
         return write_svg(path, parts)
 
-    left, right, top, bottom = 90, 1060, 120, 445
-    parts.append(line(left, top, left, bottom, color=MUTED))
-    parts.append(line(left, bottom, right, bottom, color=MUTED))
+    left, right, top, bottom = 90, 1060, 145, 445
     max_tick = max(row['tick'] for row in trace)
-    for x_value in range(11):
-        y = bottom - x_value / 10 * (bottom - top)
-        parts.append(line(left, y, right, y, color=RAISED))
-        parts.append(text(left - 12, y + 4, x_value, size=11, color=MUTED, anchor='end'))
-    for fraction in (0, 0.25, 0.5, 0.75, 1):
-        x = left + fraction * (right - left)
-        parts.append(line(x, top, x, bottom, color=RAISED))
-        parts.append(text(x, bottom + 22, round(max_tick * fraction), size=11, color=MUTED, anchor='middle'))
 
-    def coords(key):
-        return [
-            (left + row['tick'] / max_tick * (right - left), bottom - row[key] / 10 * (bottom - top))
+    def x_for(tick):
+        return left + tick / max_tick * (right - left)
+
+    start = None
+    for row in trace:
+        diving = row.get('diver_x') is not None
+        if diving and start is None:
+            start = row['tick']
+        elif not diving and start is not None:
+            parts.append(f'<rect x="{x_for(start):.1f}" y="{top}" width="{x_for(row["tick"]) - x_for(start):.1f}" height="{bottom - top}" fill="{RED}" fill-opacity="0.13"/>')
+            start = None
+    if start is not None:
+        parts.append(f'<rect x="{x_for(start):.1f}" y="{top}" width="{right - x_for(start):.1f}" height="{bottom - top}" fill="{RED}" fill-opacity="0.13"/>')
+
+    for value in range(0, 11, 2):
+        y = bottom - value / 10 * (bottom - top)
+        parts.append(line(left, y, right, y, color=RAISED))
+        parts.append(text(left - 12, y + 4, value, size=12, color=MUTED, anchor='end'))
+    for tick in range(0, max_tick + 1, 100):
+        x = x_for(tick)
+        parts.append(line(x, top, x, bottom, color=RAISED))
+        parts.append(text(x, bottom + 22, tick, size=12, color=MUTED, anchor='middle'))
+
+    for key, color, stroke_width in (
+        ('weighted_centroid_x', GREEN, 2),
+        ('player_x', GOLD, 3),
+    ):
+        points = [
+            (x_for(row['tick']), bottom - row[key] / 10 * (bottom - top))
             for row in trace if row.get(key) is not None
         ]
+        data = ' '.join(f'{"M" if i == 0 else "L"} {x:.1f} {y:.1f}' for i, (x, y) in enumerate(points))
+        parts.append(f'<path d="{data}" fill="none" stroke="{color}" stroke-width="{stroke_width}" stroke-linejoin="round"/>')
 
-    def path_for(points, color, width=2):
-        if not points:
-            return
-        data = ' '.join(f'{"M" if index == 0 else "L"} {x:.1f} {y:.1f}' for index, (x, y) in enumerate(points))
-        parts.append(f'<path d="{data}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"/>')
-
-    path_for(coords('player_x'), GOLD, 2.4)
-    path_for(coords('weighted_centroid_x'), GREEN, 2)
-    path_for(coords('mean_alien_x'), BLUE, 1.6)
-    for x, y in coords('diver_x')[::5]:
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{RED}" fill-opacity="0.7"/>')
-    legend = [('Ship', GOLD, False), ('Weighted target', GREEN, False), ('Unweighted mean', BLUE, False), ('Diver x positions', RED, True)]
-    for index, (label, color, dotted) in enumerate(legend):
-        x = 170 + index * 220
-        parts.append(line(x, 500, x + 30, 500, color=color, width=2, dash='3 4' if dotted else None))
-        parts.append(text(x + 40, 505, label, size=13, color=TEXT))
-    parts.append(text(42, 545, 'The agent holds during attacks and tracks the weighted target between attacks; this trace illustrates behaviour, not performance.', size=12, color=MUTED))
+    parts.append(line(100, 105, 130, 105, color=GOLD, width=3))
+    parts.append(text(140, 110, 'Ship position', size=14))
+    parts.append(line(300, 105, 330, 105, color=GREEN, width=2))
+    parts.append(text(340, 110, 'Weighted target', size=14))
+    parts.append(f'<rect x="530" y="96" width="22" height="16" fill="{RED}" fill-opacity="0.25"/>')
+    parts.append(text(562, 110, 'Alien diving · ship holds position', size=14))
     parts.append(f'<text x="25" y="{(top + bottom) / 2:.1f}" transform="rotate(-90 25 {(top + bottom) / 2:.1f})" text-anchor="middle" font-size="12px" fill="{MUTED}">Horizontal position (cells)</text>')
-    parts.append(text((left + right) / 2, 468, 'Simulation tick', size=12, color=MUTED, anchor='middle'))
-    parts.append(text(26, (top + bottom) / 2, 'Horizontal position (cells)', size=12, color=MUTED))
-    parts.append(text((left + right) / 2, 468, 'Simulation tick', size=12, color=MUTED, anchor='middle'))
+    parts.append(text((left + right) / 2, 493, 'Simulation tick', size=13, color=MUTED, anchor='middle'))
+    parts.append(text(42, 551, 'The ship follows the target between dives and holds while an alien is diving.', size=14, color=MUTED))
     return write_svg(path, parts)
 
 
@@ -278,7 +264,7 @@ def _selected_candidate(mode):
 
 def create_learning_curve_figure(report, path):
     """Plot evaluation waves versus PPO training decisions for the selected settings."""
-    width, height = 1100, 550
+    width, height = 1100, 520
     parts = start_svg('PPO training learning curve', 'Mean waves cleared at periodic policy checkpoints for both game difficulties.', width, height)
     parts.extend(
         [
@@ -303,7 +289,8 @@ def create_learning_curve_figure(report, path):
         maximum_y = 50
         parts.extend([text((left + right) / 2, 106, difficulty.title() + ' mode', size=17, color=BLUE, anchor='middle', weight=600),
                       line(left, top, left, bottom, color=MUTED), line(left, bottom, right, bottom, color=MUTED)])
-        parts.append(f'<text x="{left - 56}" y="{(top + bottom) / 2:.1f}" transform="rotate(-90 {left - 56} {(top + bottom) / 2:.1f})" text-anchor="middle" font-size="12px" fill="{MUTED}">Mean waves cleared (max 50)</text>')
+        if mode_index == 0:
+            parts.append(f'<text x="{left - 56}" y="{(top + bottom) / 2:.1f}" transform="rotate(-90 {left - 56} {(top + bottom) / 2:.1f})" text-anchor="middle" font-size="12px" fill="{MUTED}">Mean waves cleared (max 50)</text>')
         for value in (0, 10, 20, 30, 40, 50):
             y = bottom - value / maximum_y * (bottom - top)
             parts.extend([line(left, y, right, y, color=RAISED), text(left - 10, y + 4, value, size=11, color=MUTED, anchor='end')])
@@ -340,7 +327,6 @@ def create_final_figures(report, directory):
     """Write all figures needed for the final report."""
     directory = Path(directory)
     create_comparison_figure(report, directory / 'final-comparison.svg')
-    create_outcome_figure(report, directory / 'outcome-diagnostics.svg')
     create_behavior_figure(report, directory / 'game-behaviour.svg')
     generate_agent_diagram(directory / 'agent-pipeline.svg')
 

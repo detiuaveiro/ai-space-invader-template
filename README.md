@@ -1,12 +1,33 @@
+<p align="left">
+  <img src="docs/figures/ua-logo.svg" alt="Universidade de Aveiro" width="145" align="middle">
+  &nbsp;&nbsp;&nbsp;
+  <img src="professor_interface/assets/logo.svg" alt="Space Invaders game logo" width="100" align="middle">
+</p>
+
 # FAA Practical Assignment 2 — Space Invaders
 
 Universidade de Aveiro · Fundamentos de Aprendizagem Automática · 2026/2027
 
-Build and evaluate an agent for the professor's Space Invaders game.
-The first scripted agent tracks the wave centroid and shoots nearby divers.
-The scripted and PPO agents have been evaluated on the reserved final seed set.
+## Contents
 
-## Group identification
+- [1. Objective](#1-objective)
+- [2. Group Identification](#2-group-identification)
+- [3. Repository Structure](#3-repository-structure)
+- [4. Game Modes and Rules](#4-game-modes-and-rules)
+- [5. Bug Found (+1 Point)](#5-bug-found-1-point)
+- [6. Interfaces](#6-interfaces)
+- [7. Setup and Running](#7-setup-and-running)
+- [8. Agents and Architecture](#8-agents-and-architecture)
+- [9. Methodology](#9-methodology)
+- [10. Results and Analysis](#10-results-and-analysis)
+- [11. Conclusion](#11-conclusion)
+- [12. Limitations and Future Work](#12-limitations-and-future-work)
+
+## 1. Objective
+
+Build and evaluate agents that survive diving aliens and clear waves in the professor's Space Invaders game. We built two scripted agents and a reinforcement learning agent using PPO. Their evaluation results are presented below.
+
+## 2. Group Identification
 
 | Student number | Name | E-mail |
 |---|---|---|
@@ -14,520 +35,274 @@ The scripted and PPO agents have been evaluated on the reserved final seed set.
 | 119873 | Carlos Ramos | carlosarmando@ua.pt |
 | 137105 | Diogo Joaquim | diogo.joaquim@ua.pt |
 
-- Group number: to fill in.
 - Topic: Space Invaders agent.
 
-## Repository structure
+## 3. Repository Structure
 
 ```text
 .
 ├── Assignment Brief.pdf
-├── agents/               # One shared copy of all agent code
-├── hard_game/            # Optional harder progression and smooth formation motion
-├── tests/                # Project and server compatibility tests
-├── professor_interface/  # Reference server, original viewer and tests
-├── custom_interface/     # Custom server and browser UI
-├── docs/                 # Agent design and decisions
-├── tuning_evaluation/     # Tuning, final evaluation and saved outputs
-│   ├── ppo_helpers/       # Shared PPO observation and training support
+├── agents/                     # Shared agent implementations
+├── hard_game/                  # Harder progression and smooth formation motion
+├── professor_interface/        # Reference server and original viewer
+├── custom_interface/           # Custom server and browser UI
+├── docs/                       # Report figures
+├── tuning_evaluation/          # Tuning, final evaluation and saved outputs
+│   ├── ppo_helpers/            # PPO observation and training support
 │   └── saved/
-│       ├── configurations/ # Selected scripted-agent settings
-│       └── models/         # Trained PPO models and settings
-├── pyproject.toml        # Shared project installation
-├── .gitignore
-└── .editorconfig
+│       ├── configurations/     # Selected scripted-agent settings
+│       └── models/             # Trained PPO models and settings
+├── pyproject.toml              # Project configuration and dependencies
+└── .gitignore
 ```
 
-## Setup
+## 4. Game Modes and Rules
 
-Requires Python 3.10 or newer. From the repository root:
+### Game objective
+
+Control the ship, shoot aliens and survive for as many waves as possible.
+
+### Normal game mode
+
+- Move west or east, shoot, or do nothing. The ship starts with three lives.
+- Hitting an alien with a laser earns 10 points. Clearing a wave earns 100 points and sets a score checkpoint.
+- A diving alien reaching the bottom costs 10 points, without reducing the score below the checkpoint. A collision costs a life and resets the score to the checkpoint.
+- Waves 1–2 have 10 aliens. From wave 3, formations have 15.
+- Dive speed and frequency increase with the wave and score. Up to three aliens can dive at once. In a normal run, these difficulty settings reach their limits by wave 5.
+- Training, tuning and final evaluation use the standard rate of 30 simulation ticks per second.
+
+The full rules and progression are implemented in [the professor’s game logic](professor_interface/server/logic.py).
+
+### Hard mode
+
+Hard mode extends the professor's game class and overrides its difficulty settings and formation update. It keeps the standard scoring, lives, actions and collision rules.
+
+- After wave 5, the dive speed can increase and the interval between dives can decrease. The maximum increases to four divers at wave 10 and five at wave 15.
+- Dive speed is capped at 18 units per second and the interval at a minimum of 0.3 seconds.
+- Formation movement uses an accumulated phase to fix the position jump caused by score changes. This affects movement from wave 1.
+- Select hard mode in the custom server with `--difficulty hard`.
+
+The hard-mode changes are implemented in [the hard game logic](hard_game/logic.py).
+
+## 5. Bug Found (+1 Point)
+
+- **Issue:** Formation movement can jump when the score changes. The game applies the new movement speed to all elapsed time, changing the formation's position suddenly.
+- **Reproduce:** Start the professor's game with a fixed seed, let the formation move, then hit an alien. Compare the positions of the remaining formation aliens immediately before and after the score changes.
+- **Fix:** Hard mode accumulates formation movement over time, so a speed change only affects future movement. Standard mode retains the original behaviour.
+
+## 6. Interfaces
+
+### Professor's interface
+
+[Professor's interface folder](professor_interface/)
+
+The original interface provides a browser viewer with Start and Reset controls. Agents connect separately from a terminal.
+
+### Custom interface
+
+[Custom interface folder](custom_interface/)
+
+The custom interface adds:
+
+- A redesigned visual interface.
+- Browser controls for manual play and launching agents.
+- Pause, resume and reset, with optional starting wave and wave cap.
+- Session history, agent overlays, screenshots and video recording.
+- A choice of standard and hard game modes.
+
+Standard mode uses the professor's game logic. The starting-wave shortcut begins with zero score and checkpoint, so it differs from reaching that wave naturally.
+
+| Professor’s interface | Custom interface |
+|---|---|
+| <img src="docs/figures/professor-interface.png" alt="Professor interface" width="400"> | <img src="docs/figures/custom-interface.png" alt="Custom interface" width="400"> |
+
+## 7. Setup and Running
+
+The project was evaluated with Python 3.13.14. From the repository root:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install -e '.[ppo]'
 ```
 
-Install from the repository root. Dependencies are declared in the root
-`pyproject.toml`; record the environment used for final experiments.
+The PPO extra is required for the PPO agent and full evaluation.
 
-## Choose a version
-
-Run these commands from the repository root, with the virtual environment active.
-Run one version at a time: both use <http://localhost:8765/> by default.
-Stop the current server with Ctrl+C before switching and refresh the browser.
-
-### Custom version
+**Custom interface**
 
 ```bash
 python -m custom_interface.server --host 127.0.0.1 --seed 42
 ```
 
-To use the separate hard mode, start the custom server with:
+Open [localhost:8765](http://localhost:8765/), select Manual or an agent, and press **Play**. Add `--difficulty hard` to run hard mode.
 
-```bash
-python -m custom_interface.server --host 127.0.0.1 --seed 42 --difficulty hard
-```
-
-The page label and session history identify the selected difficulty. The default
-is `standard`; difficulty is selected when the server starts. See
-[Hard mode](#hard-mode) for its rules.
-
-On macOS, the custom server prevents idle system sleep while it runs; the screen
-can still lock or turn off. Stopping the server releases that request. Closing a
-laptop lid or manually putting the Mac to sleep can still suspend the game.
-
-The browser title includes Custom, and the page has a CUSTOM label.
-Select **Manual** or an automatic agent, then press **Play**.
-
-- Manual: A/D or left/right arrows to move, Space to shoot. Hold a key to repeat.
-- Automatic: launches the shared agent's normal Python entry point in a separate
-  process over the standard WebSocket connection. With a server seed, that same
-  seed is passed to the agent.
-- Wave cap: off means unlimited. Enable it and enter how many waves to clear.
-  The input initially shows 100; enter **200** to match the evaluation cap.
-  Reaching it ends the run and preserves its results.
-- Starting wave: off means wave 1. Enable it and enter a value from 1–99.
-  Reset returns to that wave. Score and checkpoint start at zero, so this shortcut
-  does not reproduce the difficulty state of naturally reaching the same wave.
-- Pause game / Resume game: freeze and continue the current board and run. The
-  selector stays locked; only Resume and Reset are enabled while paused.
-- Reset: record the run in session history and restore the initial board.
-
-The missile tip shows the projectile's position. The ship and alien rings each
-have a radius of 0.4 cells; their overlap shows the 0.8-cell collision distance.
-Only diving aliens can hit the ship. A laser hits an alien when the missile tip
-is within 0.8 cells of its centre; the alien ring alone does not show that distance.
-Use **Show agent overlay** to inspect either centroid agent’s target, movement
-tolerance and shooting-distance circle during a custom-launched run. Manual and
-Random modes show their controls or decision rule and available-action count;
-they have no centroid target or shooting threshold. The overlay is a visual aid,
-disabled by default, and reflects the selected parameters used by the running agent.
-
-History is stored in this browser tab’s session storage, so it survives reloads
-and server restarts in the same tab. Closing the tab normally ends the session.
-If browser storage is unavailable or full, new history stays in memory only.
-Use **Save screenshot** to download a PNG of the game canvas. To save a video,
-press **Record video**, then **Stop recording**, then **Download video**. The
-browser saves WebM or MP4, depending on support. Captures include the game and
-its overlay, not the surrounding page.
-Fonts are served locally; their licence is in `custom_interface/viewer/source-sans-3-license.txt`.
-Register new automatic choices in `AUTOMATIC_AGENTS` in `custom_interface/server.py`.
-Every agent implementation belongs in the shared `agents/` folder.
-
-### Professor's version
+**Professor's interface**
 
 ```bash
 python -m professor_interface.server.server --host 127.0.0.1 --seed 42
 ```
 
-This serves the professor's original UI, including its original Start/Reset
-buttons. The browser is a viewer; connect an agent separately in another terminal:
+Open [localhost:8765](http://localhost:8765/), then launch an agent in a second terminal:
 
 ```bash
 source .venv/bin/activate
 python -m agents.dummy_agent --seed 42
 ```
 
-The same shared agent can connect to either server. For the supplied terminal
-keyboard controls, use `python -m agents.manual_agent` instead.
-If targeting a non-default server address, use the agent's `--uri` option where
-supported, for example `python -m agents.dummy_agent --uri ws://localhost:8765/ws`.
+Both live servers use port 8765 and run at 30 ticks per second by default. Run one at a time.
 
-## Simple scripted baseline
+## 8. Agents and Architecture
 
-Select **Simple centroid agent** in the custom UI, or connect it to either server:
+All agents receive the game state and choose an action from move west, move east, shoot or idle.
 
-```bash
-python -m agents.simple_centroid_agent --uri ws://localhost:8765/ws
-```
+### Random baseline
 
-The agent follows the unweighted mean horizontal position of active aliens,
-including during dives. When no alien is diving, it shoots whenever shooting is
-legal. During an attack it shoots only when a diver is within its selected
-shooting distance (currently 1.9 cells); otherwise it continues
-to track the centroid. Its selected movement tolerance is currently 0.8 cells
-in both difficulty modes.
-Shooting takes priority over movement because the server accepts one action at a
-time. The deterministic policy accepts `--seed` for launcher compatibility. Its
-final results are included in [the comparison below](#final-comparison-results).
+- The supplied dummy agent chooses randomly from the legal actions and idle.
+- In the final evaluation, its action generator uses the same seed as the game.
 
-The [tuning guide](tuning_evaluation/README.md) covers tuning this agent. The random baseline
-is included in the final comparison below.
+### Simple centroid baseline
 
-## Centroid and proximity agent
+- Tracks the mean horizontal position of active aliens, including during dives.
+- Shoots whenever possible between dives. During an attack, it shoots when a diver is within the selected distance.
+- Shooting takes priority over movement. When moving, it stops within the selected tolerance of the centroid.
 
-The [design record](docs/agent-design.md) covers the policy and its current
-selected parameters. Final results are included in [the comparison below](#final-comparison-results).
+### Weighted centroid agent
 
-Select **Centroid agent** in the custom UI and press Play, or run the same shared
-agent against either server from the repository root:
+- Between attacks, moves towards the height-weighted horizontal centroid of active aliens. Lower aliens have more influence on the target.
+- During a dive, holds position and shoots if any diver is within the selected straight-line distance and shooting is available.
+- The ship moves one cell per action. With a tolerance below 0.5 cells, it can oscillate between neighbouring cells when the target lies near their midpoint.
+- Does not predict movement or dodge. The shooting rule does not check horizontal alignment.
 
-```bash
-python -m agents.centroid_agent --uri ws://localhost:8765/ws
-```
+For each alien $i$, its height and weight determine the horizontal target:
 
-The action priorities are:
+$$
+h_i = \max(0, y_i - y_{\mathrm{player}})
+\qquad
+w_i = \frac{1}{h_i + c}
+\qquad
+x_{\mathrm{target}} = \frac{\sum_i w_i x_i}{\sum_i w_i}
+$$
 
-1. **Any active attacker:** hold position. Shoot only if a diving alien is within
-   the selected shooting distance and shooting is available; otherwise idle. This also applies
-   while an attacker is still far away or the gun is cooling down. Proximity is
-   straight-line distance; horizontal alignment is deliberately not checked.
-2. **No attacker:** move towards the height-weighted horizontal centroid of all
-   active aliens. Each weight is `1 / (height above player + offset)`; the offset
-   prevents extreme weights near the ship. Idle within the selected tolerance of
-   that centroid, or if movement is unavailable. The agent does not shoot freely.
+Here $c$ is the weight offset. Smaller offsets give lower aliens more influence over the target.
 
-The policy has no dodging, prediction or random action selection. The selected
-settings are loaded from `tuning_evaluation/saved/configurations/` automatically. They can be overridden:
+<img src="docs/figures/weight-curves.png" alt="Effect of height and weight offset on the weighted centroid" width="700">
 
-```bash
-python -m agents.centroid_agent --shoot-distance 2 --centroid-tolerance 0.5
-```
+*The curves are normalised to a weight of 1 at a height of 2 cells. Offset 1 is selected for standard mode and offset 4 for hard mode.*
 
-The agent accepts `--seed` for launcher compatibility but does not use randomness;
-the server seed still controls the game. The custom selector loads the configuration
-matching its server difficulty. A separately launched agent defaults to standard;
-pass `--difficulty hard` when connecting to the hard-mode custom server. Missing
-or invalid selected configurations are reported rather than silently ignored.
+#### Selected scripted-agent settings
 
-The [tuning guide](tuning_evaluation/README.md) defines
-shared training, development and final seed ranges and explains each search.
+| Agent | Mode | Shooting distance | Movement tolerance | Weight offset |
+|---|---|---:|---:|---:|
+| Simple centroid | Both | 1.9 | 0.8 | Equal weights |
+| Weighted centroid | Standard | 1.9 | 0.4 | 1 |
+| Weighted centroid | Hard | 2.2 | 0.2 | 4 |
 
-## PPO agent
+Distances are in game cells. Both scripted policies are deterministic.
 
-PPO learns a policy from game rewards. Install its optional dependencies with
-`python -m pip install -e '.[ppo]'`. They are not required for the scripted agents.
+### PPO agent
 
-- Train a new model: `python -m tuning_evaluation.ppo_helpers.train --output tuning_evaluation/saved/models/my-ppo.zip`
-- Run the tuned PPO model against either server: `python -m agents.ppo_agent`
-  (use `--difficulty hard` for hard mode). `--model path.zip` overrides it.
-- The custom interface selects the matching model from
-  `tuning_evaluation/saved/models/` for its **PPO agent** option.
-- Trained models and their settings are stored in `tuning_evaluation/saved/models/`
-  and can be committed. The two difficulty-specific files are the selected models.
-  See the [PPO tuning guide](tuning_evaluation/README.md#ppo).
-- Tune both modes and train their final models in one run:
-  `python tuning_evaluation/ppo_tuning.py` (500,000 PPO decisions per model by default).
-  It evaluates checkpoints every 50,000 decisions on development seeds 1030–1034
-  and saves a PPO learning-curve figure. Checkpoint results do not select models.
+- Uses Proximal Policy Optimization with separate policy and value networks, each with two hidden layers of 64 neurons.
+- Receives 22 current-state features describing the player, lives, wave, shooting availability, alien centroids, nearby divers and lasers. Features are scaled and clipped. Missing objects use zero-filled slots.
+- Chooses among idle, west, east and shoot. Unavailable actions become idle. Evaluation uses deterministic actions.
+- Learns from the shaped reward described in the methodology. Its selected standard and hard models are saved in `tuning_evaluation/saved/models/`.
 
-See the [tuning guide](tuning_evaluation/README.md) for seed
-ranges, rewards, options and interpretation. The live agent acts once per three
-received state messages; real-time network scheduling can differ from the fast runner.
+## 9. Methodology
 
+### Training and evaluation environment
 
-## Game difficulty and wave progression
+- The fast runner calls the standard or hard game logic directly, without a browser or server. It advances each 1/30-second tick without waiting in real time.
+- Scripted agents decide every tick. PPO decides every three ticks and acts on the first tick. Live WebSocket scheduling can change action timing and outcomes.
+- PPO trains on CPU using a Gymnasium adapter. Its reward adds 1 per 10 points of positive score increase, except on a life-loss tick, and 1 per wave cleared. It subtracts 15 per life lost and 0.001 per tick.
 
-**Standard simulation rate: 30 FPS**, the professor server’s default. Use this
-rate for development and all agent comparisons. The simulation step is 1/30
-second; the browser display refresh rate may differ.
+### Tuning
 
-The professor's rules in `professor_interface/server/logic.py` determine difficulty from
-wave **W** and current score **S**. Newly spawned diving aliens use:
+- **Simple centroid:** 24 initial combinations of shooting distance 1.2–2.6 in steps of 0.2 and movement tolerance 0.3, 0.5 or 0.7.
+- **Weighted centroid:** 96 initial combinations using the same distances and tolerances, with weight offsets 1, 2 or 4, or equal weights.
+- Both centroid searches refine their five best settings using distance and tolerance offsets of −0.1, 0 and +0.1. The weight choice stays fixed during refinement.
+- The weighted search ranks by cap rate, then lives lost; if no games reach the cap, it uses waves and score. The simple search and PPO rank by cap rate, waves, lives lost, score and capped-game duration.
+- **PPO:** compares three `(gamma, learning rate)` pairs: `(0.995, 0.0003)`, `(0.990, 0.0003)` and `(0.995, 0.0001)`. The selected pair is `(0.990, 0.0003)` in both modes.
+- PPO trains each candidate with seeds 11, 12 and 13, then evaluates each model on 30 development seeds. The retained model uses training seed 11 in both modes.
+- Each PPO model requested 500,000 decisions and completed 500,736 after full rollouts. Fixed settings include entropy coefficient 0.01, rollout length 1,024, batch size 128 and five optimisation epochs.
 
-```text
-dive speed      = min(14, 8 + 0.01*S + 0.5*(W - 1))
-dive interval   = max(1, 3 - 0.005*S - 0.2*(W - 1)) seconds
-max divers      = min(3, 1 + floor((W - 1)/2))
-formation       = 10 aliens in waves 1–2; 15 from wave 3 onwards
-```
+### Seeds and final evaluation
 
-The dive speed is fixed when an alien starts its dive. The current difficulty
-scale also controls formation movement. An alien hit by a laser is worth 10
-points; clearing a wave adds 100 and sets a score checkpoint. A diver reaching
-the bottom costs 10 points, without taking the score below the checkpoint; a
-collision with the player costs a life and returns the score to the checkpoint.
+| Purpose | Game seeds |
+|---|---|
+| PPO training | Sampled from 0–999 |
+| Initial development search | 1000–1029 |
+| Centroid refinement | 1100–1129 |
+| PPO learning-curve diagnostics | 1030–1034 |
+| Final comparison | 2000–2099 |
 
-| Setting | Limit | When it is reached |
-|---|---:|---|
-| Formation size | 15 aliens | Wave 3 onward |
-| Simultaneous divers allowed | 3 | Wave 5 onward |
-| Dive interval | 1 second minimum | When `0.005*S + 0.2*(W - 1) >= 2` |
-| Dive speed | 14 units/second maximum | When `0.01*S + 0.5*(W - 1) >= 6` |
+- Final evaluation uses the same 100 reserved seeds for each agent and mode. Each game starts at wave 1 and ends on defeat, at 200 waves cleared or at 200,000 ticks.
+- We report score, waves cleared and lives lost as mean ± sample standard deviation, alongside cap counts. A cap hit is recorded separately from a defeat.
+- Final seeds are separate from training and parameter selection. Learning-curve checkpoints are diagnostic and do not select the PPO model.
+- The recorded rerun used Python 3.13.14, NumPy 2.5.5, Stable-Baselines3 2.9.2, PyTorch 2.15.0, ai-game-framework 1.3.1 and websockets 17.4.
 
-In a normal run starting at wave 1, all configured difficulty limits have been
-reached by **wave 5**: each cleared wave increases the checkpoint by at least the
-100-point wave bonus, so the score on entering wave 5 is at least 400. With no
-miss penalties, the interval can reach its minimum during wave 3 and speed its
-maximum during wave 4. Penalties and score changes mean those earlier milestones
-are not unconditional. Once the caps are reached, the corresponding settings do
-not continue increasing; individual enemy movements and dive choices still vary.
-
-The maximum diver count is a limit, not proof that several aliens actually dive
-at once. A dive may finish before the next one starts; overlap has not been verified.
-
-The starting-wave shortcut sets the wave but starts the score and checkpoint at
-zero. For example, starting at wave 5 is not the same as reaching it normally:
-some difficulty settings also depend on score. Starting with zero score, the
-interval reaches its minimum by wave 11 and speed its maximum by wave 13. Use
-this shortcut for testing, not as a substitute for a normal evaluation run.
-
-## Hard mode
-
-Hard mode is a separate, optional game variant. The professor's server and
-standard game remain unchanged. Let `W` be the wave, `S` the current score and
-`extra = max(0, W - 5)`. First calculate the professor's values:
-
-```text
-base_speed    = min(14, 8 + 0.01*S + 0.5*(W - 1))
-base_interval = max(1, 3 - 0.005*S - 0.2*(W - 1)) seconds
-base_divers   = min(3, 1 + floor((W - 1)/2))
-```
-
-Hard mode uses:
-
-```text
-dive_speed    = min(18, base_speed + 0.25*extra)
-dive_interval = max(0.3, base_interval - 0.05*extra) seconds
-max_divers    = min(5, base_divers + floor(extra/5))
-```
-
-Formation size, player lives, actions, shooting, collision rules, scoring and
-the 30 FPS default are unchanged. The three progression values match the
-standard rules through wave 5. From wave 6, speed and attack frequency increase;
-the allowed diver count increases at waves 10 and 15. The diver count is a
-maximum, not a guarantee of that many simultaneous attacks.
-
-| Wave | Dive speed | Dive interval | Divers allowed |
-|---:|---:|---:|---:|
-| 5 | 14 | 1.00 s | 3 |
-| 10 | 15.25 | 0.75 s | 4 |
-| 15 | 16.50 | 0.50 s | 5 |
-| 19 | 17.50 | 0.30 s | 5 |
-| 21 onward | 18 | 0.30 s | 5 |
-
-This table assumes a normal run from wave 1, where the base speed and interval
-caps are reached by wave 5. A start-wave shortcut with score zero can produce
-different values because the base formulas also depend on score.
-
-Hard mode also fixes the formation jump when score changes its speed. It
-accumulates movement phase over time instead of applying the new speed to all
-past elapsed time. This changes actual alien trajectories, not just rendering,
-and applies from wave 1. Therefore hard mode is not trajectory-identical to
-the standard game even during waves 1–5. Existing diving aliens keep the speed
-assigned when their dive started, as in the original.
-
-The custom server selects the variant with `--difficulty hard`; the fast
-tuning scripts accept the same flag. They default to standard.
-The professor's original live server runs standard only. Include the movement
-fix as well as the harder progression when interpreting a standard-versus-hard
-comparison. The 100-seed direct-logic comparison is complete. One paired live
-PPO run also matched on seed 2069; more live checks remain.
-
-## Issue found in the professor's template
-
-**Formation movement can jump slightly when the score changes.** On each update,
-the template recalculates formation speed from the current score, then uses that
-new speed to calculate sinusoidal positions from all elapsed time. When shooting
-an alien changes the score, this retroactively changes the formation phase and
-can move the formation by a small amount in one tick. This is a position
-discontinuity, not a slow frame or a change to the round's discrete difficulty.
-
-To reproduce it, start the professor's standard game with a fixed seed, allow
-the formation to move, and hit an alien. Compare formation positions just before
-and after the score increase; the movement step can include a small extra jump.
-The original professor code is unchanged in this repository. Hard mode removes
-the discontinuity by accumulating movement phase over time while preserving the
-professor's standard mode as the reference behavior.
-
-## Why the versions behave differently
-
-The professor server and the custom server's default standard mode use the same
-professor game rules, collisions, scoring, cooldowns, difficulty and default
-simulation timing. The optional hard mode changes progression and formation motion
-as described above. `custom_interface/server.py` subclasses the reference server
-and serves its own viewer. Standard mode uses the original game object; hard mode
-substitutes the separate hard-mode game object.
-Agents receive the original observation schema in either version.
-
-We created the custom server to make playing, testing and observing agents easier.
-It does not speed up the game: both live servers normally advance in real time at
-30 ticks per second. The separate tuning runner advances those same-sized ticks as
-fast as the computer allows, using whichever difficulty was selected.
-
-The differences between the live versions are the controls around the game. The
-professor's version expects separate Python agents and uses its original connection/reset/game-over behaviour.
-The custom version additionally launches agents, accepts browser keyboard input,
-keeps finished scores visible, releases completed player connections, manages
-pause/resume and keeps page-session history. These convenience lifecycle changes
-apply only to the custom server. Its automatic agent runs through the same shared
-Python module and WebSocket protocol as a separately launched agent.
-
-## Evaluation and checks
-
-The agreed testing cap is **200 waves cleared**: for a run starting in
-wave 1, stop as wave 201 begins. Report score, waves cleared and lives lost for
-each run and label whether it reached the cap, ended by game over or hit the tick
-limit. A game stopped at the cap is not a defeat; report cap hits alongside the
-summary metrics. Manual runs remain unlimited by default.
-
-The custom UI cap is an interactive convenience. The live comparison script
-observes each real server and stops its run after the requested number of waves; it does not change the professor's server.
-
-The tuning scripts use the selected game logic directly, without
-either server or a browser, so games run as fast as the computer allows. Use the same
-seeds, game rules and stopping limits when comparing agents. Scripted agents decide
-every tick; PPO decides every three ticks. Repeat selected games through the real-time
-servers: network scheduling can change outcomes even with the same seed.
-
-### Final comparison and report figures
-
-After fixing the agent choices and evaluation protocol, the reserved 100-seed
-comparison was ran for all four agents in both difficulties:
+Run the final comparison from the repository root:
 
 ```bash
 python tuning_evaluation/final_evaluation.py
 ```
 
-The completed comparison evaluated seeds 2000–2099 at 30 FPS, from wave 1,
-with a 200-wave cap and a 200,000-tick safety limit. The random agent uses its game seed as its action
-seed. The script keeps per-game results in memory and writes comparison,
-behaviour, outcome-diagnostic and agent-pipeline SVG figures to `docs/figures/`.
-Use `--seeds 2000 2001` only to check the script's execution on a small sample;
-those are still reserved final-evaluation seeds, not development seeds. A small
-run will not update the report figures unless you also pass an explicit `--figures`
-directory. Use all 100 seeds for report results. Do not change agents after
-inspecting final-seed results; use a fresh final set if changes are needed. The
-plots show individual games as well as summary spread.
+The script prints summaries and generates figures. Per-game results are kept in memory.
 
-PPO tuning writes `docs/figures/ppo-learning-curve.svg`. It plots mean waves
-cleared at deterministic checkpoint evaluations against training decisions;
-its band shows variation across the three training seeds. Captions and discussion
-of every figure belong in the final report.
+## 10. Results and Analysis
 
-In the custom browser, **Save screenshot** downloads a game-canvas PNG. For a
-video, press **Record video**, play the game, press **Stop recording**, then
-press **Download video**. The browser records the canvas as WebM or MP4 when
-supported; captures do not include browser controls or the surrounding page.
+The table shows mean ± sample standard deviation across 100 games per agent and mode. Runs ended at game over or the 200-wave cap. None reached the tick limit.
 
-### Final comparison results
+| Mode | Agent | Score | Waves cleared | Lives lost |
+|---|---|---:|---:|---:|
+| Standard | Random | 210 ± 121 | 1.38 ± 0.74 | 3.00 ± 0.00 |
+| Standard | Simple centroid | 1,192 ± 533 | 5.73 ± 2.29 | 3.00 ± 0.00 |
+| Standard | Weighted centroid | 49,887 ± 34 | 200.00 ± 0.00 | 0.19 ± 0.42 |
+| Standard | PPO | 22,772 ± 11,607 | 102.13 ± 51.54 | 2.91 ± 0.32 |
+| Hard | Random | 211 ± 127 | 1.41 ± 0.78 | 3.00 ± 0.00 |
+| Hard | Simple centroid | 1,569 ± 814 | 7.37 ± 3.50 | 3.00 ± 0.00 |
+| Hard | Weighted centroid | 3,055 ± 160 | 12.90 ± 0.66 | 3.00 ± 0.00 |
+| Hard | PPO | 3,576 ± 165 | 18.83 ± 1.23 | 3.00 ± 0.00 |
 
-The final comparison ran all four agents on the same 100 reserved seeds
-(2000–2099), in both modes. Values are mean ± sample standard deviation. Games
-started at wave 1 and stopped on defeat or at the 200-wave cap; none hit the
-200,000-tick limit.
+- **Standard:** the weighted centroid reached the 200-wave cap in all 100 games. PPO averaged 102.13 waves, with eight cap hits and substantial variation.
+- **Hard:** PPO averaged 18.83 waves and the weighted centroid averaged 12.90, compared with 7.37 for the simple baseline. Every agent lost all three lives before the 200-wave cap.
+- A live PPO run on standard seed 2069 reached 10 waves, 2,100 points and three lives lost on both servers. The direct-logic run produced the same result.
 
-| Mode | Agent | Score | Waves cleared | Lives lost | Reached cap |
-|---|---|---:|---:|---:|---:|
-| Standard | Random | 210 ± 121 | 1.38 ± 0.74 | 3.00 ± 0.00 | 0/100 |
-| Standard | Simple centroid | 1,192 ± 533 | 5.73 ± 2.29 | 3.00 ± 0.00 | 0/100 |
-| Standard | Weighted centroid | 49,887 ± 34 | 200.00 ± 0.00 | 0.19 ± 0.42 | 100/100 |
-| Standard | PPO | 22,772 ± 11,607 | 102.13 ± 51.54 | 2.91 ± 0.32 | 8/100 |
-| Hard | Random | 211 ± 127 | 1.41 ± 0.78 | 3.00 ± 0.00 | 0/100 |
-| Hard | Simple centroid | 1,569 ± 814 | 7.37 ± 3.50 | 3.00 ± 0.00 | 0/100 |
-| Hard | Weighted centroid | 3,055 ± 160 | 12.90 ± 0.66 | 3.00 ± 0.00 | 0/100 |
-| Hard | PPO | 3,576 ± 165 | 18.83 ± 1.23 | 3.00 ± 0.00 | 0/100 |
+### Figures
 
-On standard rules, the weighted centroid reached the cap in every run. On hard
-rules, PPO cleared the most waves on average, though every agent lost all three
-lives before the cap. This direct-logic comparison is reproducible from the
-saved per-game records.
+<img src="docs/figures/agent-pipeline.svg" alt="Agent pipeline" width="800">
 
-The comparison summaries and report figures are generated in memory and printed
-to the console. The script does not retain per-game result records.
+*Figure 1. The four policies receive the game observation and choose an action for the game logic.*
 
-A selected real-time check also ran the PPO agent with seed 2069 on the
-professor and custom standard servers. Both ended at 10 waves, score 2,100,
-three lives lost, and game over. This single paired run passed; it does not
-establish matching outcomes on every seed.
+<img src="docs/figures/game-behaviour.svg" alt="Example game behaviour" width="800">
 
-### Report figures
+*Figure 2. Ship position and weighted target during the first 400 ticks of standard-mode seed 2000. Shaded areas show when an alien is diving and the agent holds position.*
 
-![Agent pipeline](docs/figures/agent-pipeline.svg)
-
-*Figure 1. All four policies receive the game observation and issue actions to
-the same standard or hard game logic.*
-
-![Example game behaviour](docs/figures/game-behaviour.svg)
-
-*Figure 2. The weighted-centroid agent's ship position and alien targets during
-the first 1,800 ticks of standard-mode seed 2000. It follows the target between
-attacks and holds position during a dive.*
-
-![Final-seed agent comparison](docs/figures/final-comparison.svg)
+<img src="docs/figures/final-comparison.svg" alt="Final-seed agent comparison" width="800">
 
 *Figure 3. Per-seed scores, waves cleared and lives lost for both modes. Points
 show individual games; boxes show the interquartile range and markers show means.*
 
-![Run outcomes](docs/figures/outcome-diagnostics.svg)
+<img src="docs/figures/ppo-learning-curve.svg" alt="PPO learning curve" width="800">
 
-*Figure 4. Defeats, cap hits and tick-limit stops across the 100 runs per agent
-and mode. The weighted centroid reached the standard cap in all 100 runs; no
-hard-mode agent reached it.*
+*Figure 4. Mean waves cleared at periodic checkpoints for the selected PPO settings. Each training run is evaluated on five development seeds. The line averages the three training runs and the band shows their variation. Games stop at 50 waves or 200,000 ticks.*
 
-![PPO learning curve](docs/figures/ppo-learning-curve.svg)
+<img src="docs/figures/ppo-tuning.svg" alt="PPO tuning comparison" width="800">
 
-*Figure 5. Mean waves reached by the selected PPO settings at periodic training
-checkpoints. Each point averages five development seeds; the band shows variation
-across the three training seeds. Curve games stop at 50 waves or 200,000 ticks.*
+*Figure 5. Mean waves cleared ± sample standard deviation for each PPO configuration. Each combines 90 development games across three training seeds. Green marks the selected configuration.*
 
-### Project tests and server comparison
+The tuning comparison shows that the selected PPO settings achieved the highest mean waves in both modes. Standard-mode results varied considerably across the pooled games.
 
-From the repository root, with the virtual environment active:
+## 11. Conclusion
 
-```bash
-# Agent, server and controlled-timing compatibility tests
-python -m unittest discover -s tests -v
+- The weighted centroid reached the 200-wave cap in all standard-mode games, compared with 5.73 waves on average for the simple centroid. Its combination of positioning between dives and holding during attacks performed well under the standard rules.
+- PPO cleared 18.83 waves on average in hard mode, compared with 12.90 for the weighted centroid. The learned policy performed best in that mode, while its standard-mode results varied widely across game seeds.
+- Evaluating all agents on the same 100 reserved seeds gives a common basis for comparison. Keeping those seeds separate from training and tuning helps assess the selected agents on unseen games.
+- The PPO tuning comparison found the selected configuration had the highest average waves among the three candidates in both modes. The final comparison evaluates the retained model separately on reserved seeds.
 
-# Browser control tests
-node --test tests/browser_controls.test.cjs
+## 12. Limitations and Future Work
 
-# Compare the same agent on both real-time servers
-python tests/compare_servers.py --agent centroid --seeds 1000 --waves 1
-```
-
-The controlled compatibility tests run the random and two centroid agents through
-both server classes with the same seed and one action per tick. They compare decisions, observations,
-full game state and final results until defeat or 200 cleared waves. They also
-check the professor's reference file hashes, collision rules, action limits,
-cooldowns, scoring, waves, timing and random-number generator state. These tests
-control the timing, so they do not prove that independent real-time runs match.
-
-`tests/compare_servers.py` starts both real servers and separate agent processes.
-For each seed, it compares score, waves cleared, lives lost and ending after the
-specified number of waves or game over. It reports differences and exits with
-code 1 if results differ. Use `--agent random`, `--agent simple_centroid` or `--agent ppo` for
-other agents. The centroid
-parameters can be set with `--shoot-distance`, `--centroid-tolerance` and, for
-the weighted agent, `--weight-offset` or `--equal-weight`.
-
-These comparisons run in real time: one wave can take tens of seconds, and 200
-waves can take roughly an hour. For a longer comparison, set `--waves 200` and
-increase `--timeout` (seconds). Matching results in a small check do not prove
-that all seeds or independently scheduled runs will match.
-
-The professor's original tests remain in `professor_interface/tests/` and can be run with:
-
-```bash
-cd professor_interface
-python -m unittest discover -s tests -v
-```
-
-## Other Limitations and Future work
-
-The 200-wave cap limits the conclusions that can be drawn about the weighted-centroid agent in standard mode: reaching the cap in every run does not show how long the agent could continue playing.
-
-Future work should test agent parameters systematically, varying individual choices and checking whether the best settings differ between standard and hard modes. 
-
-Since hard mode changes both game progression and formation movement; evaluating these changes separately would show how each affects the agents and what adaptations they may require. The centroid weighting scheme also has multiple design choices, such as its offset and exponent, which could be varied independently to measure their individual effects. 
-
-A higher wave cap could also help assess performance beyond the current ceiling.
-
-## Remaining work 
-
-The PPO models, tuning curves, final comparison and required figures are now in
-place. Remaining work:
-
-- Repeat more selected final games through the professor's live server and
-  record any differences from the fast direct-logic results. The paired PPO
-  check on seed 2069 matched between the professor and custom servers.
-- Complete group identification and topic-email status. Review the report text,
-  discuss results and failure cases, state limitations and conclusions, and add
-  reproducible details for any reportable template issue.
-- Prepare the professor-confirmed custom-interface/hard-mode pull request if it
-  is part of the submission plan.
-
-For report figures, use Source Sans 3 and the group's agreed colour palette.
-Check `Assignment Brief.pdf` before submission; these items do not by themselves
-establish that every deliverable is complete.
+- The 200-wave cap leaves the weighted centroid's standard-mode survival beyond that point unknown. A higher cap could extend the comparison.
+- The scripted agents differ in several rules, so their results do not isolate the effect of weighting. Hard mode changes both progression and formation motion. Evaluating each change separately would clarify its effect.
+- The weighted agent does not predict or dodge. Shots can miss when aliens move or the gun is cooling down.
+- PPO tuning covered three parameter combinations and three training seeds per combination. A larger tuning budget, more configurations and more training seeds could explore performance and training variability further.
+- Other reinforcement learning algorithms, imitation learning or evolutionary optimisation could be evaluated under the same protocol.
+- Live action timing can differ from the fast runner. More live runs would help assess the effect on results.
