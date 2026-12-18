@@ -31,15 +31,14 @@ build-backend = "setuptools.build_meta"
 packages = [
     "hard_game",
     "agents",
-    "professor_interface",
-    "professor_interface.server",
+    "server",
     "custom_interface",
     "tuning_evaluation",
     "tuning_evaluation.ppo_helpers",
 ]
 
 [tool.setuptools.package-data]
-"professor_interface.server" = ["viewer/*"]
+"server" = ["viewer/*"]
 custom_interface = ["viewer/*"]
 
 [tool.basedpyright]
@@ -51,7 +50,7 @@ exclude = [
     ".git",
     "venv",
     ".venv",
-    "professor_interface"
+    "server"
 ]
 
 venvPath = "."
@@ -62,5 +61,5 @@ line-length = 120
 exclude = [
     "venv",
     ".venv",
-    "professor_interface"
+    "server"
 ]

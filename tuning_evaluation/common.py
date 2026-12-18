@@ -131,7 +131,7 @@ def metadata(agent, seeds, cap, max_steps, workers, elapsed, smoke, script, diff
     names = [
         script,
         'tuning_evaluation/common.py',
-        'professor_interface/server/logic.py',
+        'server/logic.py',
         'agents/simple_centroid_agent.py',
         'agents/base_agent.py',
     ]

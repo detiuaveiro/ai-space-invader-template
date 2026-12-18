@@ -219,7 +219,7 @@ def build_tuning_summary(args, plan, started, initial, top, refined):
         'tuning_evaluation/centroid_tuning.py',
         'tuning_evaluation/common.py',
         'agents/centroid_agent.py',
-        'professor_interface/server/logic.py',
+        'server/logic.py',
     )
     if args.difficulty == 'hard':
         files += ('hard_game/__init__.py', 'hard_game/logic.py')

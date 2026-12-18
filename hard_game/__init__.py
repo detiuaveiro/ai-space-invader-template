@@ -8,7 +8,7 @@ def game_class(difficulty):
     if difficulty == 'hard':
         return HardSpaceInvaders
     if difficulty == 'standard':
-        from professor_interface.server.logic import SpaceInvaders
+        from server.logic import SpaceInvaders
 
         return SpaceInvaders
     raise ValueError(f'Unknown difficulty: {difficulty}')

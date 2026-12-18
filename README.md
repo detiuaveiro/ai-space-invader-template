@@ -1,7 +1,7 @@
 <p align="left">
   <img src="docs/figures/ua-logo.svg" alt="Universidade de Aveiro" width="145" align="middle">
   &nbsp;&nbsp;&nbsp;
-  <img src="professor_interface/assets/logo.svg" alt="Space Invaders game logo" width="100" align="middle">
+  <img src="assets/logo.svg" alt="Space Invaders game logo" width="100" align="middle">
 </p>
 
 # FAA Practical Assignment 2 — Space Invaders
@@ -44,7 +44,8 @@ Build and evaluate agents that survive diving aliens and clear waves in the prof
 ├── Assignment Brief.pdf
 ├── agents/                     # Shared agent implementations
 ├── hard_game/                  # Harder progression and smooth formation motion
-├── professor_interface/        # Reference server and original viewer
+├── server/                     # Reference server and original viewer
+├── assets/                     # Professor’s game logo
 ├── custom_interface/           # Custom server and browser UI
 ├── docs/                       # Report figures
 ├── tuning_evaluation/          # Tuning, final evaluation and saved outputs
@@ -53,6 +54,7 @@ Build and evaluate agents that survive diving aliens and clear waves in the prof
 │       ├── configurations/     # Selected scripted-agent settings
 │       └── models/             # Trained PPO models and settings
 ├── pyproject.toml              # Project configuration and dependencies
+├── LICENSE                     # Template licence
 └── .gitignore
 ```
 
@@ -71,7 +73,7 @@ Control the ship, shoot aliens and survive for as many waves as possible.
 - Dive speed and frequency increase with the wave and score. Up to three aliens can dive at once. In a normal run, these difficulty settings reach their limits by wave 5.
 - Training, tuning and final evaluation use the standard rate of 30 simulation ticks per second.
 
-The full rules and progression are implemented in [the professor’s game logic](professor_interface/server/logic.py).
+The full rules and progression are implemented in [the professor’s game logic](server/logic.py).
 
 ### Hard mode
 
@@ -94,7 +96,7 @@ The hard-mode changes are implemented in [the hard game logic](hard_game/logic.p
 
 ### Professor's interface
 
-[Professor's interface folder](professor_interface/)
+[Professor's interface folder](server/)
 
 The original interface provides a browser viewer with Start and Reset controls. Agents connect separately from a terminal.
 
@@ -139,7 +141,7 @@ Open [localhost:8765](http://localhost:8765/), select Manual or an agent, and pr
 **Professor's interface**
 
 ```bash
-python -m professor_interface.server.server --host 127.0.0.1 --seed 42
+python -m server.server --host 127.0.0.1 --seed 42
 ```
 
 Open [localhost:8765](http://localhost:8765/), then launch an agent in a second terminal:

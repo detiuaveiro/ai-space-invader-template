@@ -4,7 +4,7 @@ import unittest
 
 from agents.simple_centroid_agent import choose_action
 from custom_interface.server import AUTOMATIC_AGENTS, BrowserGameServer
-from professor_interface.server.server import SpaceInvadersGameServer
+from server.server import SpaceInvadersGameServer
 
 WEST = {'action': 'move', 'direction': 'WEST'}
 EAST = {'action': 'move', 'direction': 'EAST'}

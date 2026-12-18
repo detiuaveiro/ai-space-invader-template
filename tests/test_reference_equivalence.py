@@ -4,8 +4,8 @@ import hashlib
 from pathlib import Path
 import random
 import unittest
-from professor_interface.server.server import SpaceInvadersGameServer
-from professor_interface.server.logic import Laser
+from server.server import SpaceInvadersGameServer
+from server.logic import Laser
 from custom_interface.server import BrowserGameServer
 
 
@@ -13,24 +13,22 @@ class TestReferenceIntegrity(unittest.TestCase):
     def test_original_game_server_agents_and_configuration_are_unchanged(self):
         root = Path(__file__).resolve().parents[1]
         manifest = {
-            'professor_interface/LICENSE': '2dc009470166ccd35339ee11b7737836ca817bc8ecb6593fbfbdc7c9c8b26cb2',
-            'professor_interface/README.md': '6a4d640a567879984353da088dd6883a4a6f9da5300b31513786dc15e89da631',
+            'LICENSE': '2dc009470166ccd35339ee11b7737836ca817bc8ecb6593fbfbdc7c9c8b26cb2',
             'agents/__init__.py': '820665d202c769c10c30ac5c686ce93d03ede81ea7936f9e66f48449b8bc38eb',
             'agents/base_agent.py': '216fa350a540da5d0eb06f7c6a749dc3988ad07ee1a50da77543d2f22b367845',
             'agents/dummy_agent.py': 'd355837e2bf9008e2c49f9d21a81a29821d3b3beaee2565fa5526f9793a3739f',
             'agents/manual_agent.py': 'b47a52067dbc32e2232dd26f340a15b877c7c71a1090ce0a127add1afea2a480',
-            'professor_interface/assets/logo.svg': '8f2590d3f4989e7246773291f71bf81f8bc1975160683eb78ac310f6bcc5c9d7',
-            'professor_interface/pyproject.toml': '276048a4462dc9b2828f3c7b59f8d0f07b10269a62f83d15f55e8261a4cfeacb',
-            'professor_interface/server/__init__.py': '8691eb64891ac26382af3734cccbc3f9ea1a84b8a98417f993b57a6e5ebe556f',
-            'professor_interface/server/logic.py': '1510b92ea9a694b768e0125f5524275a00aeb76cb74220d0290e16c888e98b54',
-            'professor_interface/server/server.py': '7b2bec6e5007dc4fcdaf4be7592091871aec8968fa01314374468252ef072a01',
-            'professor_interface/server/viewer/favicon.svg': '8f2590d3f4989e7246773291f71bf81f8bc1975160683eb78ac310f6bcc5c9d7',
-            'professor_interface/server/viewer/index.html': '65812cb840a863d0c3bb1e2d9f3f4a1b53f5c6bb34b1fbcfffbe1dd9415bd32e',
-            'professor_interface/server/viewer/script.js': '088109aca6e96211b1ec98fc6511f6365f78d00b0331fb61ef25de4b4712fab0',
-            'professor_interface/server/viewer/styles.css': 'fb2c5c026d30a08f0cab0d1dd8b7ade3e4958a5806cd2cd9e6d68f9cd74d8910',
-            'professor_interface/tests/__init__.py': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-            'professor_interface/tests/test_logic.py': '5fba4ebe88ad8a8d593c222e213de797339f819b5ef2c6ce79a4c41054290f4e',
-            'professor_interface/tests/test_server.py': '31341446c2453ed77ca405cc7ccda21ae258c119bdf0bb84cb1d082f4cc7e506',
+            'assets/logo.svg': '8f2590d3f4989e7246773291f71bf81f8bc1975160683eb78ac310f6bcc5c9d7',
+            'server/__init__.py': '8691eb64891ac26382af3734cccbc3f9ea1a84b8a98417f993b57a6e5ebe556f',
+            'server/logic.py': '1510b92ea9a694b768e0125f5524275a00aeb76cb74220d0290e16c888e98b54',
+            'server/server.py': '7b2bec6e5007dc4fcdaf4be7592091871aec8968fa01314374468252ef072a01',
+            'server/viewer/favicon.svg': '8f2590d3f4989e7246773291f71bf81f8bc1975160683eb78ac310f6bcc5c9d7',
+            'server/viewer/index.html': '65812cb840a863d0c3bb1e2d9f3f4a1b53f5c6bb34b1fbcfffbe1dd9415bd32e',
+            'server/viewer/script.js': '088109aca6e96211b1ec98fc6511f6365f78d00b0331fb61ef25de4b4712fab0',
+            'server/viewer/styles.css': 'fb2c5c026d30a08f0cab0d1dd8b7ade3e4958a5806cd2cd9e6d68f9cd74d8910',
+            'tests/__init__.py': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+            'tests/test_logic.py': '5fba4ebe88ad8a8d593c222e213de797339f819b5ef2c6ce79a4c41054290f4e',
+            'tests/test_server.py': '31341446c2453ed77ca405cc7ccda21ae258c119bdf0bb84cb1d082f4cc7e506',
         }
         for name, expected in manifest.items():
             with self.subTest(file=name):

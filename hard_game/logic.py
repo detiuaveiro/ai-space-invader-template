@@ -1,6 +1,6 @@
 """Hard progression and continuous formation motion using the reference game rules."""
 
-from professor_interface.server.logic import BASE_DIVE_SPEED, SpaceInvaders
+from server.logic import BASE_DIVE_SPEED, SpaceInvaders
 
 
 class HardSpaceInvaders(SpaceInvaders):

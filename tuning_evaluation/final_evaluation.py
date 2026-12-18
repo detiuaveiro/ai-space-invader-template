@@ -153,7 +153,7 @@ def source_hashes():
     names = [
         'tuning_evaluation/final_evaluation.py',
         'tuning_evaluation/common.py',
-        'professor_interface/server/logic.py',
+        'server/logic.py',
         'hard_game/logic.py',
         'hard_game/__init__.py',
         'agents/dummy_agent.py',

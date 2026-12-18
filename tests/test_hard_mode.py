@@ -6,7 +6,7 @@ import unittest
 
 from hard_game import game_class
 from hard_game.logic import HardSpaceInvaders
-from professor_interface.server.logic import SpaceInvaders
+from server.logic import SpaceInvaders
 from custom_interface.server import BrowserGameServer
 
 

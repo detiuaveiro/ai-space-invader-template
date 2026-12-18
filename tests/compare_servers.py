@@ -23,7 +23,7 @@ AGENTS = {
     'random': 'agents.dummy_agent',
 }
 SERVERS = {
-    'professor': 'professor_interface.server.server',
+    'professor': 'server.server',
     'custom': 'custom_interface.server',
 }
 

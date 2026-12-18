@@ -47,5 +47,3 @@ coverage.xml
 /tuning_evaluation/saved/models/.ppo-final-*/
 /custom_interface/checkpoints/
 /custom_interface/runs/
-/professor_interface/checkpoints/
-/professor_interface/runs/
