@@ -25,7 +25,8 @@ Universidade de Aveiro · Fundamentos de Aprendizagem Automática · 2026/2027
 
 ## 1. Objective
 
-Build and evaluate agents that survive diving aliens and clear waves in the professor's Space Invaders game. We built two scripted agents and a reinforcement learning agent using PPO. Their evaluation results are presented below.
+Build and evaluate agents that survive diving aliens and clear waves in the professor's Space Invaders game. 
+We built two scripted agents and a reinforcement learning agent using PPO. 
 
 ## 2. Group Identification
 
@@ -77,7 +78,8 @@ The full rules and progression are implemented in [the professor’s game logic]
 
 ### Hard mode
 
-Hard mode extends the professor's game class and overrides its difficulty settings and formation update. It keeps the standard scoring, lives, actions and collision rules.
+Hard mode extends the professor's game class and overrides its difficulty settings and formation update.
+It keeps the standard scoring, lives, actions and collision rules.
 
 - After wave 5, the dive speed can increase and the interval between dives can decrease. The maximum increases to four divers at wave 10 and five at wave 15.
 - Dive speed is capped at 18 units per second and the interval at a minimum of 0.3 seconds.
@@ -120,15 +122,18 @@ Standard mode uses the professor's game logic. The starting-wave shortcut begins
 
 ## 7. Setup and Running
 
-The project was evaluated with Python 3.13.14. From the repository root:
+The project was evaluated with Python 3.13.14. From the project root:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[ppo]'
 ```
 
-The PPO extra is required for the PPO agent and full evaluation.
+The PPO agent and full evaluation require additional dependencies:
+
+```bash
+python -m pip install -e '.[ppo]'
+```
 
 **Custom interface**
 
@@ -221,10 +226,10 @@ Distances are in game cells. Both scripted policies are deterministic.
 - **Simple centroid:** 24 initial combinations of shooting distance 1.2–2.6 in steps of 0.2 and movement tolerance 0.3, 0.5 or 0.7.
 - **Weighted centroid:** 96 initial combinations using the same distances and tolerances, with weight offsets 1, 2 or 4, or equal weights.
 - Both centroid searches refine their five best settings using distance and tolerance offsets of −0.1, 0 and +0.1. The weight choice stays fixed during refinement.
-- The weighted search ranks by cap rate, then lives lost; if no games reach the cap, it uses waves and score. The simple search and PPO rank by cap rate, waves, lives lost, score and capped-game duration.
 - **PPO:** compares three `(gamma, learning rate)` pairs: `(0.995, 0.0003)`, `(0.990, 0.0003)` and `(0.995, 0.0001)`. The selected pair is `(0.990, 0.0003)` in both modes.
 - PPO trains each candidate with seeds 11, 12 and 13, then evaluates each model on 30 development seeds. The retained model uses training seed 11 in both modes.
 - Each PPO model requested 500,000 decisions and completed 500,736 after full rollouts. Fixed settings include entropy coefficient 0.01, rollout length 1,024, batch size 128 and five optimisation epochs.
+- The weighted search ranks by cap rate, then lives lost; if no games reach the cap, it uses waves and score. The simple search and PPO rank by cap rate, waves, lives lost, score and capped-game duration.
 
 ### Seeds and final evaluation
 
@@ -241,7 +246,7 @@ Distances are in game cells. Both scripted policies are deterministic.
 - Final seeds are separate from training and parameter selection. Learning-curve checkpoints are diagnostic and do not select the PPO model.
 - The recorded rerun used Python 3.13.14, NumPy 2.5.5, Stable-Baselines3 2.9.2, PyTorch 2.15.0, ai-game-framework 1.3.1 and websockets 17.4.
 
-Run the final comparison from the repository root:
+Run the final comparison from the project root:
 
 ```bash
 python tuning_evaluation/final_evaluation.py
@@ -251,7 +256,8 @@ The script prints summaries and generates figures. Per-game results are kept in 
 
 ## 10. Results and Analysis
 
-The table shows mean ± sample standard deviation across 100 games per agent and mode. Runs ended at game over or the 200-wave cap. None reached the tick limit.
+The table shows mean ± sample standard deviation across 100 games per agent and mode. 
+Runs ended at game over or the 200-wave cap. None reached the tick limit.
 
 | Mode | Agent | Score | Waves cleared | Lives lost |
 |---|---|---:|---:|---:|
@@ -291,18 +297,17 @@ show individual games; boxes show the interquartile range and markers show means
 
 *Figure 5. Mean waves cleared ± sample standard deviation for each PPO configuration. Each combines 90 development games across three training seeds. Green marks the selected configuration.*
 
-The tuning comparison shows that the selected PPO settings achieved the highest mean waves in both modes. Standard-mode results varied considerably across the pooled games.
 
 ## 11. Conclusion
 
 - The weighted centroid reached the 200-wave cap in all standard-mode games, compared with 5.73 waves on average for the simple centroid. Its combination of positioning between dives and holding during attacks performed well under the standard rules.
 - PPO cleared 18.83 waves on average in hard mode, compared with 12.90 for the weighted centroid. The learned policy performed best in that mode, while its standard-mode results varied widely across game seeds.
 - Evaluating all agents on the same 100 reserved seeds gives a common basis for comparison. Keeping those seeds separate from training and tuning helps assess the selected agents on unseen games.
-- The PPO tuning comparison found the selected configuration had the highest average waves among the three candidates in both modes. The final comparison evaluates the retained model separately on reserved seeds.
+- Although it underperformed in the final evaluation, the PPO tuning comparison found the selected configuration had the highest average waves among the three candidates in both modes. The final comparison evaluates the retained model separately on reserved seeds.
 
 ## 12. Limitations and Future Work
 
-- The 200-wave cap leaves the weighted centroid's standard-mode survival beyond that point unknown. A higher cap could extend the comparison.
+- The 200-wave cap leaves the models' standard-mode survival beyond that point unknown. A higher cap could extend the comparison.
 - The scripted agents differ in several rules, so their results do not isolate the effect of weighting. Hard mode changes both progression and formation motion. Evaluating each change separately would clarify its effect.
 - The weighted agent does not predict or dodge. Shots can miss when aliens move or the gun is cooling down.
 - PPO tuning covered three parameter combinations and three training seeds per combination. A larger tuning budget, more configurations and more training seeds could explore performance and training variability further.
