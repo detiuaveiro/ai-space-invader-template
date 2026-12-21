@@ -1,0 +1,8 @@
+{
+  "agent": "simple_centroid",
+  "difficulty": "hard",
+  "parameters": {
+    "shoot_distance": 1.9,
+    "centroid_tolerance": 0.8
+  }
+}

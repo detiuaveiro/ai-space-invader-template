@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Space Invaders · Custom</title>
+        <link rel="preload" href="source-sans-3-400.ttf" as="font" type="font/ttf" crossorigin />
+        <link rel="stylesheet" href="styles.css" />
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    </head>
+    <body>
+        <div id="shooting-stars" aria-hidden="true"></div>
+        <header class="page-heading">
+            <h1 id="game-title">Space Invaders<span>.</span></h1>
+            <p id="version-label" class="version-label">CUSTOM · STANDARD</p>
+        </header>
+        <main id="game-layout">
+            <aside id="control-panel" aria-labelledby="controls-title">
+                <h2 id="controls-title">Play</h2>
+                <div id="controls">
+                    <div class="mode-controls">
+                        <span class="control-label" id="agent-label">Agent</span>
+                        <div class="agent-picker">
+                            <button
+                                id="agent-select"
+                                type="button"
+                                role="combobox"
+                                aria-labelledby="agent-label"
+                                aria-expanded="false"
+                                aria-haspopup="listbox"
+                                aria-controls="agent-options"
+                                disabled
+                            >
+                                Select agent
+                            </button>
+                            <div id="agent-options" role="listbox" aria-labelledby="agent-label" hidden></div>
+                        </div>
+                        <button id="play-btn" disabled>Play</button>
+                    </div>
+                    <div class="optional-setting">
+                        <label class="toggle-row" for="start-wave-toggle"
+                            ><span>Starting wave</span
+                            ><input id="start-wave-toggle" type="checkbox" role="switch" disabled /><span
+                                class="toggle-track"
+                                aria-hidden="true"
+                            ></span
+                        ></label>
+                        <input
+                            id="wave-select"
+                            type="number"
+                            min="1"
+                            max="99"
+                            step="1"
+                            value="1"
+                            inputmode="numeric"
+                            aria-label="Starting wave"
+                            hidden
+                            disabled
+                        />
+                    </div>
+                    <div class="optional-setting">
+                        <label class="toggle-row" for="wave-cap-toggle"
+                            ><span>Wave cap</span
+                            ><input id="wave-cap-toggle" type="checkbox" role="switch" disabled /><span
+                                class="toggle-track"
+                                aria-hidden="true"
+                            ></span
+                        ></label>
+                        <input
+                            id="wave-cap"
+                            type="number"
+                            min="1"
+                            max="9999"
+                            step="1"
+                            value="100"
+                            inputmode="numeric"
+                            aria-label="Waves to clear"
+                            hidden
+                            disabled
+                        />
+                    </div>
+                    <button id="reset-btn" class="quiet-button" disabled>Reset</button>
+                </div>
+                <p id="manual-status" role="status">Connecting to the game…</p>
+                <div id="keyboard-hint" class="keyboard-hint" aria-label="Keyboard controls">
+                    <div><kbd>A</kbd><kbd>D</kbd><span>Move</span></div>
+                    <div><kbd>space</kbd><span>Shoot</span></div>
+                </div>
+            </aside>
+            <section id="game-container" aria-labelledby="game-title">
+                <div class="game-heading">
+                    <span class="section-label">THE GAME</span>
+                    <span id="status" class="status" data-state="connecting">Connecting</span>
+                </div>
+                <div id="status-bar">
+                    <div><span>Score</span><strong id="score">0</strong></div>
+                    <div><span>Lives</span><strong id="lives">3</strong></div>
+                    <div><span>Wave</span><strong id="wave">1</strong></div>
+                    <div><span>Best score</span><strong id="high_score">0</strong></div>
+                </div>
+                <canvas
+                    id="game-canvas"
+                    tabindex="0"
+                    aria-label="Space Invaders game. A or left arrow, D or right arrow to move, Space to shoot."
+                    width="440"
+                    height="440"
+                ></canvas>
+                <div class="capture-controls" aria-label="Game capture">
+                    <button id="screenshot-btn" class="quiet-button" type="button" disabled>Save screenshot</button>
+                    <button id="record-btn" class="quiet-button" type="button" disabled>Record video</button>
+                    <a id="download-video" class="quiet-button" hidden>Download video</a>
+                    <span id="recording-status" role="status" aria-live="polite"></span>
+                </div>
+                <p id="result" class="result" role="status" hidden></p>
+            </section>
+            <div id="right-panel">
+                <aside id="history" aria-labelledby="history-title">
+                    <div class="history-heading">
+                        <h2 id="history-title">Session history</h2>
+                        <span id="history-count">0 runs</span>
+                    </div>
+                    <p class="history-note">Saved in this tab for this session.</p>
+                    <div id="history-empty">
+                        <span class="empty-mark" aria-hidden="true">↗</span>
+                        <p>Your next high score<br />starts here.</p>
+                    </div>
+                    <ol id="history-body" aria-label="Scores from this session"></ol>
+                    <div id="history-pages" class="history-pages" hidden>
+                        <button id="history-newer" type="button" aria-label="Newer runs">←</button>
+                        <span id="history-page"></span>
+                        <button id="history-older" type="button" aria-label="Older runs">→</button>
+                    </div>
+                </aside>
+                <section id="overlay-controls" aria-label="Agent overlay">
+                    <button id="overlay-btn" class="quiet-button" type="button" aria-pressed="false">
+                        Show agent overlay
+                    </button>
+                    <div id="overlay-legend" class="overlay-legend" hidden>
+                        <div id="overlay-details">
+                            <div>
+                                <span class="legend-dot"></span>
+                                <span id="overlay-centroid-label">Weighted centroid</span>
+                            </div>
+                            <div>
+                                <span class="legend-band"></span> Movement tolerance
+                                <span id="overlay-tolerance"></span>
+                            </div>
+                            <div>
+                                <span class="legend-ring"></span> Shooting distance <span id="overlay-distance"></span>
+                            </div>
+                        </div>
+                        <p id="overlay-state">No overlay is available for Manual play.</p>
+                    </div>
+                </section>
+            </div>
+        </main>
+        <script type="module" src="script.js"></script>
+        <script type="module" src="stars.js"></script>
+    </body>
+</html>

@@ -1,7 +1,7 @@
 [project]
 name = "ai-space-invader-template"
 version = "0.4.0"
-description = "Space Invaders for Agent training"
+description = "FAA Space Invaders: original and custom viewers with shared agents"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -20,15 +20,26 @@ classifiers = [
     "Environment :: Console",
 ]
 
+[project.optional-dependencies]
+ppo = ["stable-baselines3==2.9.2"]
+
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["server", "agents"]
+packages = [
+    "hard_game",
+    "agents",
+    "server",
+    "custom_interface",
+    "tuning_evaluation",
+    "tuning_evaluation.ppo_helpers",
+]
 
 [tool.setuptools.package-data]
-server = ["viewer/*"]
+"server" = ["viewer/*"]
+custom_interface = ["viewer/*"]
 
 [tool.basedpyright]
 typeCheckingMode = "standard"
@@ -38,17 +49,17 @@ exclude = [
     "**/__pycache__",
     ".git",
     "venv",
-    "agents"
+    ".venv",
+    "server"
 ]
 
 venvPath = "."
-venv = "venv"
-extraPaths = ["src"]
+venv = ".venv"
 
 [tool.ruff]
 line-length = 120
 exclude = [
     "venv",
     ".venv",
-    "agents"
+    "server"
 ]
