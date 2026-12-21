@@ -88,6 +88,12 @@ It keeps the standard scoring, lives, actions and collision rules.
 
 The hard-mode changes are implemented in [the hard game logic](hard_game/logic.py).
 
+### Main Pipeline
+
+<img src="docs/figures/agent-pipeline.svg" alt="Agent pipeline" width="800">
+
+*Figure 1. The four policies receive the game observation and choose an action for the game logic.*
+
 ## 5. Bug Found (+1 Point)
 
 - **Issue:** Formation movement can jump when the score changes. The game applies the new movement speed to all elapsed time, changing the formation's position suddenly.
@@ -118,7 +124,7 @@ Standard mode uses the professor's game logic. The starting-wave shortcut begins
 
 | Professor’s interface | Custom interface |
 |---|---|
-| <img src="docs/figures/professor-interface.png" alt="Professor interface" width="400"> | <img src="docs/figures/custom-interface.png" alt="Custom interface" width="400"> |
+| <img src="docs/figures/professor-interface.png" alt="Professor interface" width="500"> | <img src="docs/figures/custom-interface.png" alt="Custom interface" width="500"> |
 
 ## 7. Setup and Running
 
@@ -194,7 +200,7 @@ Here $c$ is the weight offset. Smaller offsets give lower aliens more influence 
 
 <img src="docs/figures/weight-curves.png" alt="Effect of height and weight offset on the weighted centroid" width="700">
 
-*The curves are normalised to a weight of 1 at a height of 2 cells. Offset 1 is selected for standard mode and offset 4 for hard mode.*
+*Figure 2. The curves are normalised to a weight of 1 at a height of 2 cells. Offset 1 is selected for standard mode and offset 4 for hard mode.*
 
 #### Selected scripted-agent settings
 
@@ -205,6 +211,10 @@ Here $c$ is the weight offset. Smaller offsets give lower aliens more influence 
 | Weighted centroid | Hard | 2.2 | 0.2 | 4 |
 
 Distances are in game cells. Both scripted policies are deterministic.
+
+<img src="docs/figures/game-behaviour.svg" alt="Example game behaviour" width="800">
+
+*Figure 3. Ship position and weighted target during the first 400 ticks of standard-mode seed 2000. Shaded areas show when an alien is diving and the agent holds position.*
 
 ### PPO agent
 
@@ -230,6 +240,15 @@ Distances are in game cells. Both scripted policies are deterministic.
 - PPO trains each candidate with seeds 11, 12 and 13, then evaluates each model on 30 development seeds. The retained model uses training seed 11 in both modes.
 - Each PPO model requested 500,000 decisions and completed 500,736 after full rollouts. Fixed settings include entropy coefficient 0.01, rollout length 1,024, batch size 128 and five optimisation epochs.
 - The weighted search ranks by cap rate, then lives lost; if no games reach the cap, it uses waves and score. The simple search and PPO rank by cap rate, waves, lives lost, score and capped-game duration.
+
+<img src="docs/figures/ppo-learning-curve.svg" alt="PPO learning curve" width="800">
+
+*Figure 4. Mean waves cleared at periodic checkpoints for the selected PPO settings. Each training run is evaluated on five development seeds. The line averages the three training runs and the band shows their variation. Games stop at 50 waves or 200,000 ticks.*
+
+<img src="docs/figures/ppo-tuning.svg" alt="PPO tuning comparison" width="800">
+
+*Figure 5. Mean waves cleared ± sample standard deviation for each PPO configuration. Each combines 90 development games across three training seeds. Green marks the selected configuration.*
+
 
 ### Seeds and final evaluation
 
@@ -274,29 +293,10 @@ Runs ended at game over or the 200-wave cap. None reached the tick limit.
 - **Hard:** PPO averaged 18.83 waves and the weighted centroid averaged 12.90, compared with 7.37 for the simple baseline. Every agent lost all three lives before the 200-wave cap.
 - A live PPO run on standard seed 2069 reached 10 waves, 2,100 points and three lives lost on both servers. The direct-logic run produced the same result.
 
-### Figures
-
-<img src="docs/figures/agent-pipeline.svg" alt="Agent pipeline" width="800">
-
-*Figure 1. The four policies receive the game observation and choose an action for the game logic.*
-
-<img src="docs/figures/game-behaviour.svg" alt="Example game behaviour" width="800">
-
-*Figure 2. Ship position and weighted target during the first 400 ticks of standard-mode seed 2000. Shaded areas show when an alien is diving and the agent holds position.*
-
 <img src="docs/figures/final-comparison.svg" alt="Final-seed agent comparison" width="800">
 
-*Figure 3. Per-seed scores, waves cleared and lives lost for both modes. Points
+*Figure 6. Per-seed scores, waves cleared and lives lost for both modes. Points
 show individual games; boxes show the interquartile range and markers show means.*
-
-<img src="docs/figures/ppo-learning-curve.svg" alt="PPO learning curve" width="800">
-
-*Figure 4. Mean waves cleared at periodic checkpoints for the selected PPO settings. Each training run is evaluated on five development seeds. The line averages the three training runs and the band shows their variation. Games stop at 50 waves or 200,000 ticks.*
-
-<img src="docs/figures/ppo-tuning.svg" alt="PPO tuning comparison" width="800">
-
-*Figure 5. Mean waves cleared ± sample standard deviation for each PPO configuration. Each combines 90 development games across three training seeds. Green marks the selected configuration.*
-
 
 ## 11. Conclusion
 
