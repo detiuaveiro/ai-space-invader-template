@@ -313,3 +313,4 @@ show individual games; boxes show the interquartile range and markers show means
 - PPO tuning covered three parameter combinations and three training seeds per combination. A larger tuning budget, more configurations and more training seeds could explore performance and training variability further.
 - Other reinforcement learning algorithms, imitation learning or evolutionary optimisation could be evaluated under the same protocol.
 - Live action timing can differ from the fast runner. More live runs would help assess the effect on results.
+- Try other reward functions that prioritize other behavioural patterns.
